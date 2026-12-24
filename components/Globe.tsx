@@ -52,6 +52,7 @@ export function Globe(props: GlobeProps) {
   const host = useRef<HTMLDivElement>(null);
   const halo = useRef<HTMLDivElement>(null);
   const pin = useRef<HTMLDivElement>(null);
+  const star = useRef<HTMLDivElement>(null);
   const scene = useRef<Scene | null>(null);
   const latest = useRef(props);
   latest.current = props;
@@ -153,7 +154,7 @@ export function Globe(props: GlobeProps) {
         if (!latest.current.spin || down || now - lastTouch < IDLE_MS || viewer.camera.positionCartographic.height < 6e6) return;
         viewer.camera.rotate(C.Cartesian3.UNIT_Z, SPIN_RATE * dt);
       });
-      const stopOverlay = s.postRender.addEventListener(() => placeOverlay(ref, latest.current, halo.current, pin.current));
+      const stopOverlay = s.postRender.addEventListener(() => placeOverlay(ref, latest.current, halo.current, pin.current, star.current));
 
       cleanup = () => {
         stopSpin();
@@ -199,6 +200,9 @@ export function Globe(props: GlobeProps) {
       <div ref={halo} className="halo" />
       <div ref={pin} className="pin">
         {labeled && <><span>{labeled.name}</span><i /><b /></>}
+      </div>
+      <div ref={star} className="capital" style={{ opacity: 0 }}>
+        {selected?.capital && <><svg viewBox="0 0 24 24"><path d="M12 1.800l3.100 6.700 7.300.900-5.400 5 1.450 7.200L12 18l-6.450 3.600L7 14.400l-5.400-5 7.300-.900z" /></svg><span>{selected.capital}</span></>}
       </div>
     </div>
   );
@@ -272,7 +276,8 @@ function paintMark(ref: Scene, { selected, hovered, colorOf }: GlobeProps) {
   swap(ref, "mark", next, 180);
 }
 
-function placeOverlay({ C, viewer }: Scene, { selected, hovered }: GlobeProps, halo: HTMLElement | null, pin: HTMLElement | null) {
+let capitals: Record<string, [number, number]> | null = null;
+function placeOverlay({ C, viewer }: Scene, { selected, hovered }: GlobeProps, halo: HTMLElement | null, pin: HTMLElement | null, star: HTMLElement | null) {
   const s = viewer.scene;
   const { camera } = viewer;
   const distance = C.Cartesian3.magnitude(camera.positionWC);
@@ -288,16 +293,31 @@ function placeOverlay({ C, viewer }: Scene, { selected, hovered }: GlobeProps, h
       halo.style.transform = `translate(${center.x - r}px, ${center.y - r}px)`;
     }
   }
+  /** Where a spot is on screen, or null when it is round the back. */
+  const onScreen = ([lon, lat]: [number, number]) => {
+    const at = C.Cartesian3.fromDegrees(lon, lat);
+    const up = C.Cartesian3.normalize(at, new C.Cartesian3());
+    const away = C.Cartesian3.normalize(C.Cartesian3.subtract(camera.positionWC, at, new C.Cartesian3()), new C.Cartesian3());
+    return C.Cartesian3.dot(up, away) > 0.08 ? s.cartesianToCanvasCoordinates(at) ?? null : null;
+  };
+  const place = hovered ?? selected;
+  const p = place && onScreen(place.label);
   if (pin) {
-    const place = hovered ?? selected;
-    let shown = false;
-    if (place) {
-      const at = C.Cartesian3.fromDegrees(place.label[0], place.label[1]);
-      const up = C.Cartesian3.normalize(at, new C.Cartesian3());
-      const away = C.Cartesian3.normalize(C.Cartesian3.subtract(camera.positionWC, at, new C.Cartesian3()), new C.Cartesian3());
-      const p = C.Cartesian3.dot(up, away) > 0.08 ? s.cartesianToCanvasCoordinates(at) : undefined;
-      if (p) { pin.style.transform = `translate(${p.x}px, ${p.y}px)`; shown = true; }
+    if (p) pin.style.transform = `translate(${p.x}px, ${p.y}px)`;
+    pin.style.opacity = p ? "1" : "0";
+  }
+  if (star) {
+    if (!capitals) {
+      capitals = {};
+      fetch(paths.capitals).then((r) => r.json()).then((d) => { capitals = d; s.requestRender(); }, () => {});
     }
-    pin.style.opacity = shown ? "1" : "0";
+    const spot = selected?.capital ? capitals[selected.iso3] : undefined;
+    const q = spot ? onScreen(spot) : null;
+    star.style.opacity = q ? "1" : "0";
+    if (q) star.style.transform = `translate(${q.x}px, ${q.y}px)`;
+    // Keep the star's label clear of the pin when they are close.
+    const [dx, dy] = q && p && place === selected ? [q.x - p.x, q.y - p.y] : [99, 99];
+    pin?.classList.toggle("near", Math.hypot(dx, dy) < 20);
+    star.classList.toggle("side", Math.abs(dx) < 70 && dy < 0 && dy > -75);
   }
 }

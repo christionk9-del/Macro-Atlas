@@ -73,6 +73,11 @@ Rebuild its data with `node scripts/build-housing.mjs`, which reads the files in
 - To refresh the listings each month, use the FRED API with a free key (series such as ACTLISCOUTX, MEDLISPRITX and MEDDAYONMARTX).
 - Realtor.com has no public listings feed. Showing single homes inside the app needs a licensed one.
 
-## The live page
+## The opening screen
 
-`live-site/` is a copy of the hosted demo. Its Markets, News, Crime, alerts, chart dragging and capital stars were added to the built page and are not in this source yet, so `npm run build:static` alone does not recreate it.
+- `lib/questions.ts`: the questions at the top. Each one opens an era comparison (`components/Eras.tsx`) or a side-by-side.
+- `assets/news.json`: the saved headlines, written in our own words with a link to each source. They are labelled "Breaking news" for two days after `saved`, then "Headlines".
+- `node scripts/build-start.mjs`: picks the Trends from the saved market and housing files and writes `public/data/start.json`.
+- `public/extras.js`: Markets, News, Alerts, and live headlines through the viewer's own Webull connection.
+
+`npm run build:static` recreates the hosted demo in full.

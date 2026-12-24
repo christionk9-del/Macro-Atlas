@@ -26,6 +26,10 @@ select option { background: #0c1220; color: #eef3fb; }
 
 /* The frame is wider than the window by the width of the panel, which centers the globe in the space left over. */
 .globe-frame { position: absolute; inset: 0; width: calc(100% + 330px); }
+/* With Compare open and no panel, the free space is on the left. */
+@media (min-width: 768px) { [data-ask="true"] .globe-frame { transform: translateX(-453px); } }
+.no-bar { scrollbar-width: none; }
+.no-bar::-webkit-scrollbar { display: none; }
 .cesium-widget, .cesium-widget canvas { width: 100%; height: 100%; touch-action: none; }
 .halo {
   position: absolute; top: 0; left: 0; border-radius: 50%; pointer-events: none;
@@ -55,12 +59,13 @@ input[type="range"].years::-webkit-slider-thumb { appearance: none; width: 14px;
 input[type="range"].years::-moz-range-thumb { width: 10px; height: 10px; border-radius: 50%; background: #ffe2a6; border: 2px solid var(--color-gold); }
 
 /* Imagery credits are a license condition: keep them visible. */
-.cesium-widget-credits { inset: 64px 342px auto auto !important; width: auto; text-align: right; font-family: var(--font-sans); opacity: 0.55; transform-origin: right top; scale: 0.72; }
+.cesium-widget-credits { inset: 168px 342px auto auto !important; width: auto; text-align: right; font-family: var(--font-sans); opacity: 0.55; transform-origin: right top; scale: 0.72; }
 
 @media (max-width: 760px) {
   .globe-frame { width: 100%; transition: transform 300ms ease; }
   .globe-frame:where([data-sheet="true"] *) { transform: translateY(-24dvh); }
-  .cesium-widget-credits { inset: 64px auto auto 10px !important; transform-origin: left top; }
+  .cesium-widget-credits { inset: 250px auto auto 10px !important; transform-origin: left top; }
+  [data-sheet="true"] .cesium-widget-credits { top: calc(24dvh + 64px) !important; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }

@@ -79,18 +79,20 @@ function rankOf(series: Series, metric: Metric, place: Country, peers: Country[]
 }
 
 function Headline({ metric, place, peers, year, range }: { metric: Metric; place: Country; peers: Country[]; year: number; range: number }) {
+  const [dragged, setDragged] = useState<number | null>(null);
   const series = useSeries(metric.id);
   if (series === undefined) return <p className="h-40 text-[13px] text-mute">Loading</p>;
   if (series === null) return <p className="text-[13px] text-mute">These figures did not load.</p>;
-  const point = pointAt(series, place.iso3, year);
+  const at = dragged ?? year;
+  const point = pointAt(series, place.iso3, at);
   const shown = (series.values[place.iso3] ?? []).filter(([y]) => y <= year && y >= year - range);
   const source = place.kind === "state" ? series.state : series.country;
-  const rank = rankOf(series, metric, place, peers, year);
+  const rank = rankOf(series, metric, place, peers, at);
   return (
     <>
       <div className="flex justify-between text-[13px] text-mute">
         <span>{metric.label}{metric.id === "gdp" && " (nominal)"}</span>
-        <span className="tabular-nums">{point?.year ?? year}</span>
+        <span className={`tabular-nums ${dragged != null ? "font-bold text-ink" : ""}`}>{point?.year ?? at}</span>
       </div>
       <div className="mt-0.5 mb-3 flex items-center justify-between gap-2">
         <p className={`tabular-nums ${point ? "text-[26px] leading-tight font-bold tracking-tight" : "text-mute"}`}>{point ? formatValue(point.value, metric.format) : "No data"}</p>
@@ -100,7 +102,7 @@ function Headline({ metric, place, peers, year, range }: { metric: Metric; place
           </span>
         )}
       </div>
-      {shown.length > 1 && <Chart lines={[{ name: place.name, color: "#6aaeff", points: shown }]} format={(v) => formatValue(v, metric.format)} />}
+      {shown.length > 1 && <Chart lines={[{ name: place.name, color: "#6aaeff", points: shown }]} format={(v) => formatValue(v, metric.format)} height={110} onScrub={setDragged} />}
       {source && (
         <p className="mt-1.5 text-xs text-mute">
           <a href={source.url} target="_blank" rel="noreferrer" className="underline decoration-white/30 underline-offset-2 hover:text-ink">{source.name}</a>

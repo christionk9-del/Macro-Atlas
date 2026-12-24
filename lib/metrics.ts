@@ -2,7 +2,7 @@ import type { Series } from "./adapters/types";
 import type { Kind } from "./countries";
 
 // Every map, chart and ranking is defined here. Add an entry and it appears everywhere.
-export type Format = "usd" | "percent" | "count";
+export type Format = "usd" | "percent" | "count" | "rate";
 type Stops = [number, number, number, number, number, number];
 
 export interface Metric {
@@ -11,8 +11,8 @@ export interface Metric {
   /** World Bank indicator code. Left out where the saved file is the only source. */
   indicator?: string;
   format: Format;
-  /** Six cut points make seven color bands, lowest value to highest. */
-  stops: Stops;
+  /** Six cut points make seven color bands, lowest value to highest. Left out where there are only state figures. */
+  stops?: Stops;
   /** Cut points for US states. Left out where there are no state figures. */
   stateStops?: Stops;
   /** Which end is green. "neither" uses one color from dark to light. */
@@ -26,12 +26,15 @@ export const METRICS: Metric[] = [
   { id: "inflation", label: "Inflation", indicator: "FP.CPI.TOTL.ZG", format: "percent", stops: [2, 3, 5, 8, 15, 30], goodWhen: "low" },
   { id: "unemployment", label: "Unemployment", indicator: "SL.UEM.TOTL.ZS", format: "percent", stops: [3, 4.5, 6, 8, 11, 16], stateStops: [2.6, 3.1, 3.6, 4.1, 4.6, 5.2], goodWhen: "low" },
   { id: "trade-balance", label: "Trade balance, % of GDP", indicator: "NE.RSB.GNFS.ZS", format: "percent", stops: [-20, -10, -3, 3, 8, 15], goodWhen: "high" },
+  { id: "homicide", label: "Homicide rate", format: "rate", stops: [0.7, 1.2, 2, 4, 8, 18], goodWhen: "low" },
+  { id: "violent-crime", label: "Violent crime rate", format: "rate", stateStops: [205, 230, 260, 325, 385, 430], goodWhen: "low" },
+  { id: "property-crime", label: "Property crime rate", format: "rate", stateStops: [1050, 1250, 1400, 1500, 1650, 1800], goodWhen: "low" },
   { id: "house-prices", label: "House prices, yearly change", format: "percent", stops: [-2, 0, 2, 5, 8, 12], stateStops: [1.5, 2.5, 3.5, 4.5, 5.5, 6.2], goodWhen: "neither" },
   { id: "population", label: "Population", indicator: "SP.POP.TOTL", format: "count", stops: [1e6, 5e6, 15e6, 4e7, 1e8, 3e8], stateStops: [1e6, 2e6, 4e6, 6e6, 9e6, 15e6], goodWhen: "neither" },
 ];
 export const metricById = (id: string) => METRICS.find((m) => m.id === id);
-export const metricsFor = (kind: Kind) => (kind === "state" ? METRICS.filter((m) => m.stateStops) : METRICS);
-export const stopsFor = (m: Metric, kind: Kind) => (kind === "state" && m.stateStops) || m.stops;
+export const metricsFor = (kind: Kind) => METRICS.filter((m) => (kind === "state" ? m.stateStops : m.stops));
+export const stopsFor = (m: Metric, kind: Kind) => ((kind === "state" && m.stateStops) || m.stops || m.stateStops)!;
 
 // Worst to best.
 export const PALETTES = {
@@ -69,6 +72,7 @@ export function formatValue(value: number, format: Format): string {
   const minus = value < 0 ? "\u2212" : "";
   const a = Math.abs(value);
   if (format === "percent") return `${minus}${a.toFixed(a >= 100 ? 0 : 1)}%`;
+  if (format === "rate") return `${minus}${a.toLocaleString("en-US", { minimumFractionDigits: 1, maximumFractionDigits: a < 1 ? 2 : 1 })}`;
   if (format === "count") return `${minus}${Math.round(a).toLocaleString("en-US")}`;
   for (const [size, suffix] of [[1e12, "T"], [1e9, "B"], [1e6, "M"]] as const) {
     if (a >= size) return `${minus}$${(a / size).toFixed(a / size >= 100 ? 1 : 2)}${suffix}`;

@@ -4,19 +4,33 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { loadCountries, loadStates, type Country, type Kind } from "@/lib/countries";
 import { bandColors, bandOf, metricById, metricsFor, NO_DATA, pointAt, stopsFor, type PaletteName } from "@/lib/metrics";
 import { loadFlags } from "@/lib/paths";
+import { QUESTIONS, type EraState, type Question } from "@/lib/questions";
 import { useSeries } from "@/lib/useSeries";
 import { BottomBar, FIRST_YEAR, LAST_YEAR } from "./BottomBar";
 import { CountryPanel } from "./CountryPanel";
-import { Compare, Info, Rankings } from "./Drawers";
+import { Compare, COLORS, Info, Rankings } from "./Drawers";
+import { ERA_COLORS } from "./Eras";
 import { Globe, type GlobeHandle } from "./Globe";
 import { Icon } from "./icons";
+import { Start, type Trend } from "./Start";
 import { Stars } from "./Stars";
 import { TopBar, type Drawer } from "./TopBar";
 
 // Muted atlas tints, one per map color. Neighbors always differ.
 const POLITICAL = ["#c98f5a", "#4f9aa8", "#b5606f", "#8a9a5b", "#6f7fc4", "#c9b06b", "#9a6aa8"];
-const OPEN_MS = 150;
-const SWITCH_MS = 400;
+const DWELL_MS = 400;
+
+function erasOf(q: Question, countries: Country[]): EraState | null {
+  if (!("eras" in q)) return null;
+  const sides = q.eras.sides.flatMap(([id, start]) => { const place = countries.find((c) => c.iso3 === id); return place ? [{ place, start }] : []; });
+  return sides.length === 2 ? { ...q.eras, sides: [sides[0], sides[1]] } : null;
+}
+/** A stand-in place that covers several, so the camera can frame them together. */
+function around(places: Country[]): Country {
+  const b = places.map((p) => p.mainBox);
+  const box: Country["mainBox"] = [Math.min(...b.map((x) => x[0])), Math.min(...b.map((x) => x[1])), Math.max(...b.map((x) => x[2])), Math.max(...b.map((x) => x[3]))];
+  return { ...places[0], mainBox: box, label: [(box[0] + box[2]) / 2, (box[1] + box[3]) / 2] };
+}
 
 export function Atlas() {
   const [countries, setCountries] = useState<Country[] | null>(null);
@@ -37,6 +51,10 @@ export function Atlas() {
   const [drawer, setDrawer] = useState<Drawer>(null);
   const [chosen, setChosen] = useState<Country[]>([]);
   const [rankBy, setRankBy] = useState("gdp");
+  const [section, setSection] = useState("economics");
+  const [mode, setMode] = useState<"places" | "eras">("places");
+  const [eras, setEras] = useState<EraState | null>(null);
+  const [question, setQuestion] = useState<Question | null>(null);
   const globe = useRef<GlobeHandle>(null);
   const dwell = useRef<ReturnType<typeof setTimeout>>(undefined);
 
@@ -45,13 +63,20 @@ export function Atlas() {
     Promise.all([loadCountries(), loadStates(), loadFlags()]).then(([c, s]) => {
       setCountries(c);
       setStates(s);
-      if (innerWidth > 760) setPlace(c.find((x) => x.iso3 === "USA") ?? null);
+      setEras(erasOf(QUESTIONS[0], c));
     }, (e: Error) => setNotice(e.message));
   }, []);
 
   const metric = metricById(layer) ?? null;
   const series = useSeries(metric?.id ?? null);
+  // Compare lights up its places on the plain globe, in the same colors as its lines.
+  const lit = useMemo(() => {
+    if (drawer !== "compare" || layer !== "earth") return null;
+    const places = mode === "eras" ? eras?.sides.map((s) => s.place) ?? [] : chosen;
+    return places.length ? new Map(places.map((p, i) => [p.iso3, (mode === "eras" ? ERA_COLORS : COLORS)[i]] as const).reverse()) : null;
+  }, [drawer, layer, mode, eras, chosen]);
   const colorOf = useMemo(() => {
+    if (lit) return (c: Country) => lit.get(c.iso3) ?? null;
     if (layer === "earth") return null;
     if (!metric) return (c: Country) => (c.kind === kind ? POLITICAL[(c.color - 1) % POLITICAL.length] : null);
     const colors = bandColors(metric, palette);
@@ -61,7 +86,7 @@ export function Atlas() {
       const p = pointAt(series ?? undefined, c.iso3, year);
       return p ? colors[bandOf(stops, p.value)] : NO_DATA;
     };
-  }, [layer, metric, series, palette, kind, year]);
+  }, [lit, layer, metric, series, palette, kind, year]);
 
   useEffect(() => {
     if (!playing) return;
@@ -74,7 +99,7 @@ export function Atlas() {
   const play = () => {
     if (playing) return setPlaying(false);
     // Plain Earth does not change with time, so show something that does.
-    const spans = layer !== "earth" && layer !== "political" && layer !== "gdp-growth" && layer !== "unemployment" && layer !== "trade-balance";
+    const spans = layer !== "earth" && layer !== "political" && layer !== "gdp-growth" && layer !== "unemployment" && layer !== "trade-balance" && layer !== "violent-crime" && layer !== "property-crime";
     if (!spans) setLayer("gdp-per-capita");
     if (year >= LAST_YEAR) setYear(FIRST_YEAR + (kind === "state" ? 10 : 0));
     setPlaying(true);
@@ -85,8 +110,9 @@ export function Atlas() {
     setLayer((l) => (k === "state" && metricById(l) && !metricsFor(k).some((m) => m.id === l) ? "gdp-per-capita" : l));
     setRankBy((r) => (metricsFor(k).some((m) => m.id === r) ? r : "gdp"));
   }, []);
-  const choose = useCallback((c: Country) => {
+  const choose = useCallback((c: Country, open = "economics") => {
     clearTimeout(dwell.current);
+    setSection(open);
     setPlace(c);
     setPinned(true);
     setTarget({ place: c });
@@ -107,16 +133,16 @@ export function Atlas() {
     setHovered((was) => {
       if (was === c) return was;
       clearTimeout(dwell.current);
-      if (c && !pinned && innerWidth > 760) dwell.current = setTimeout(() => setPlace(c), place ? SWITCH_MS : OPEN_MS);
+      if (c && !pinned && innerWidth > 760) dwell.current = setTimeout(() => { setSection("economics"); setPlace(c); }, DWELL_MS);
       return c;
     });
-  }, [pinned, place]);
+  }, [pinned]);
   const closePanel = useCallback(() => { setPlace(null); setPinned(false); }, []);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
-      if (drawer) setDrawer(null);
+      if (drawer) { setDrawer(null); setQuestion(null); }
       else closePanel();
     };
     addEventListener("keydown", onKey);
@@ -126,9 +152,40 @@ export function Atlas() {
   const everywhere = useMemo(() => [...(countries ?? []), ...states], [countries, states]);
   const peersOf = (k: Kind) => (k === "state" ? states : countries ?? []);
   const openDrawer = (d: Drawer) => {
+    setQuestion(null);
     if (d === "compare" && !chosen.length && place) setChosen([place]);
     setDrawer(d);
   };
+  const ask = (q: Question) => {
+    if (!countries) return;
+    closePanel();
+    setPlaying(false);
+    setLayer("earth");
+    let shown: Country[];
+    if ("eras" in q) {
+      const next = erasOf(q, countries);
+      if (!next) return;
+      setEras(next);
+      setMode("eras");
+      changeKind("country");
+      shown = next.sides.map((s) => s.place);
+    } else {
+      shown = q.places.flatMap((id) => everywhere.find((p) => p.iso3 === id) ?? []);
+      setChosen(shown);
+      setMode("places");
+      changeKind(shown[0]?.kind ?? "country");
+    }
+    setQuestion(q);
+    setDrawer("compare");
+    setTarget({ place: around(shown) });
+  };
+  const follow = (t: Trend) => {
+    const c = countries?.find((x) => x.iso3 === t.iso3);
+    if (!c) return;
+    if (t.topic) window.MacroExtras?.topic(t.topic, t.item);
+    choose(c, t.section);
+  };
+  const goHome = () => { setDrawer(null); setQuestion(null); closePanel(); setPlaying(false); setLayer("earth"); changeKind("country"); globe.current?.home(); };
   const full = () => {
     if (document.fullscreenElement) void document.exitFullscreen();
     else document.documentElement.requestFullscreen?.().catch(() => setNotice("This browser does not allow full screen here."));
@@ -136,28 +193,31 @@ export function Atlas() {
   const tool = "grid size-10 place-items-center text-ink/90 hover:bg-white/10";
 
   return (
-    <main className="relative h-dvh w-screen overflow-hidden" data-sheet={place !== null}>
+    <main className="relative h-dvh w-screen overflow-hidden" data-sheet={place !== null || question !== null} data-ask={drawer === "compare" && !place}>
       <Stars />
       {countries && (
         <Globe ref={globe} countries={countries} states={states} showStates={kind === "state"} colorOf={colorOf} day={day}
           selected={place} hovered={hovered} target={target} spin={spin && !pinned && !hovered && !drawer}
-          onHover={onHover} onSelect={choose} onReady={() => setReady(true)} onNotice={setNotice} />
+          onHover={onHover} onSelect={(c) => choose(c)} onReady={() => setReady(true)} onNotice={setNotice} />
       )}
       {!ready && !notice && <p className="absolute inset-0 grid place-items-center text-sm text-mute">Loading the globe</p>}
 
-      <TopBar places={everywhere} onPick={choose} drawer={drawer} onDrawer={openDrawer} />
+      {ready && !drawer && <div className={place ? "max-md:hidden" : ""}><Start onAsk={ask} onTrend={follow} trends={!place} /></div>}
 
-      <div className={place ? "max-md:hidden" : ""}>
+      <TopBar places={everywhere} onPick={(c) => choose(c)} onHome={goHome} drawer={drawer} onDrawer={openDrawer} />
+
+      <div className={place || question ? "max-md:hidden" : ""}>
         <BottomBar layer={layer} onLayer={(l) => { setPlaying(false); setLayer(l); }} kind={kind} onKind={pickKind} metric={metric} series={series}
           palette={palette} year={year} onYear={(y) => { setPlaying(false); setYear(y); }} playing={playing} onPlay={play} drawer={drawer} />
       </div>
 
-      <div className="absolute top-1/2 right-3 z-10 flex -translate-y-1/2 flex-col gap-2.5 max-md:top-18 max-md:translate-y-0">
+      <div className={`absolute top-1/2 right-3 z-10 flex -translate-y-1/2 flex-col gap-2.5 max-md:translate-y-0 ${place || drawer ? "max-md:top-18" : "max-md:top-61"}`}>
         <div className="glass overflow-hidden rounded-lg max-md:hidden">
           <button type="button" className={tool} onClick={() => globe.current?.zoom(0.6)} aria-label="Zoom in"><Icon name="plus" className="size-[18px]" /></button>
           <button type="button" className={`${tool} border-t border-line`} onClick={() => globe.current?.zoom(1.6)} aria-label="Zoom out"><Icon name="minus" className="size-[18px]" /></button>
         </div>
         <div className="glass overflow-hidden rounded-lg">
+          <button type="button" className={`${tool} border-b border-line ${layer === "political" ? "text-signal" : ""}`} onClick={() => { setPlaying(false); setLayer(layer === "political" ? "earth" : "political"); }} aria-pressed={layer === "political"} aria-label="Political map" title="Political map"><Icon name="map" className="size-[18px]" /></button>
           <button type="button" className={tool} onClick={() => globe.current?.home()} aria-label="Show the whole globe"><Icon name="target" className="size-[18px]" /></button>
           <button type="button" className={`${tool} border-t border-line`} onClick={() => setDay(!day)} aria-pressed={day} aria-label={day ? "Switch to night" : "Switch to day"}><Icon name={day ? "moon" : "sun"} className="size-[18px]" /></button>
           <button type="button" className={`${tool} border-t border-line max-md:hidden`} onClick={full} aria-label="Full screen"><Icon name="full" className="size-[18px]" /></button>
@@ -167,12 +227,15 @@ export function Atlas() {
       {place && (
         <section aria-label={place.name} onPointerEnter={() => clearTimeout(dwell.current)}
           className="glass absolute z-20 overflow-hidden rounded-xl max-md:inset-x-2 max-md:bottom-2 max-md:max-h-[54dvh] md:top-[72px] md:left-3 md:max-h-[calc(100dvh-86px)] md:w-[310px]">
-          <CountryPanel key={place.iso3} country={place} peers={peersOf(place.kind)} year={year} pinned={pinned} onPin={() => setPinned(!pinned)} onClose={closePanel} />
+          <CountryPanel key={`${place.iso3} ${section}`} open={section} country={place} peers={peersOf(place.kind)} year={year} pinned={pinned} onPin={() => setPinned(!pinned)} onClose={closePanel} />
         </section>
       )}
 
-      {drawer === "rankings" && <Rankings peers={peersOf(kind)} kind={kind} metricId={rankBy} onMetric={setRankBy} year={year} palette={palette} selected={place} onPick={choose} onClose={() => setDrawer(null)} />}
-      {drawer === "compare" && <Compare places={everywhere} chosen={chosen} onChosen={setChosen} year={year} onClose={() => setDrawer(null)} />}
+      {drawer === "rankings" && <Rankings peers={peersOf(kind)} kind={kind} metricId={rankBy} onMetric={setRankBy} year={year} palette={palette} selected={place} onPick={(c) => choose(c)} onClose={() => setDrawer(null)} />}
+      {drawer === "compare" && eras && (
+        <Compare places={everywhere} chosen={chosen} onChosen={setChosen} eras={eras} onEras={setEras} mode={mode} onMode={setMode} question={question} year={year}
+          onClose={() => { setDrawer(null); setQuestion(null); }} />
+      )}
       {drawer === "info" && <Info palette={palette} onPalette={setPalette} spin={spin} onSpin={setSpin} onClose={() => setDrawer(null)} />}
 
       {notice && (

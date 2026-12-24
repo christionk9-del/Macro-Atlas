@@ -7,6 +7,7 @@ import {
 } from "@/lib/demographics";
 import { IS_STATIC, paths } from "@/lib/paths";
 import { getJson, useCountryData } from "@/lib/useCountryData";
+import { Chart } from "./Chart";
 import { More } from "./HistorySection";
 
 const link = "underline decoration-white/40 underline-offset-2 hover:text-ink hover:decoration-ink";
@@ -123,22 +124,11 @@ function RowCredit({ figure, credit }: { figure?: Figure; credit?: string }) {
 
 /** Population over time, drawn as a small line. */
 function Trend({ points, source }: { points: [number, number][]; source: string }) {
-  const [w, h] = [280, 54];
-  const [x0, x1] = [points[0][0], points[points.length - 1][0]];
-  const top = Math.max(...points.map(([, p]) => p));
-  const at = ([year, p]: [number, number]) => `${(((year - x0) / (x1 - x0)) * w).toFixed(1)},${(h - 3 - (p / top) * (h - 8)).toFixed(1)}`;
-  const line = points.map(at).join(" ");
   return (
-    <figure className="mb-3">
-      <svg viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" className="h-14 w-full" role="img"
-        aria-label={`Population went from ${whole(points[0][1])} in ${x0} to ${whole(points[points.length - 1][1])} in ${x1}`}>
-        <polygon points={`0,${h} ${line} ${w},${h}`} fill="#8ff0ff" opacity="0.14" />
-        <polyline points={line} fill="none" stroke="#8ff0ff" strokeWidth="1.8" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
-      </svg>
-      <figcaption className="flex justify-between border-t border-line pt-1 text-xs text-mute tabular-nums">
-        <span>{x0}</span><span>{source}, scale starts at zero</span><span>{x1}</span>
-      </figcaption>
-    </figure>
+    <div className="mb-3">
+      <Chart lines={[{ name: "Population", color: "#8ff0ff", points }]} format={whole} height={90} />
+      <p className="text-xs text-mute">{source}, scale starts at zero</p>
+    </div>
   );
 }
 

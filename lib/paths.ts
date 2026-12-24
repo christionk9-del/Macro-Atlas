@@ -10,6 +10,9 @@ export const paths = {
   states: IS_STATIC ? "./data/states.json" : "/data/states.geojson",
   earth: (when: "night" | "day") => (IS_STATIC ? `./${when}.jpg` : `/earth/${when}.jpg`),
   economy: IS_STATIC ? "./data/economy.json" : "/api/economy",
+  capitals: IS_STATIC ? "./data/capitals.json" : "/data/capitals.json",
+  crime: IS_STATIC ? "./data/crime.json" : "/data/crime.json",
+  start: IS_STATIC ? "./data/start.json" : "/data/start.json",
   housing: IS_STATIC ? "./data/housing.json" : "/api/housing",
   series: (id: string) => (IS_STATIC ? `./data/${id}.json` : `/api/series/${id}`),
 };

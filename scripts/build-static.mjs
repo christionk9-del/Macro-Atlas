@@ -55,7 +55,9 @@ const flag = async (iso2) => {
 };
 for (const { properties: p } of fc.features) await flag(p.iso2);
 cpSync("lib/data/economy.json", "dist/data/economy.json");
-for (const f of ["housing", "house-prices"]) cpSync(`lib/data/${f}.json`, `dist/data/${f}.json`);
+for (const f of ["housing", "house-prices", "homicide", "violent-crime", "property-crime"]) cpSync(`lib/data/${f}.json`, `dist/data/${f}.json`);
+for (const f of ["markets", "capitals", "crime", "start"]) cpSync(`public/data/${f}.json`, `dist/data/${f}.json`);
+for (const f of ["extras.js", "extras.css"]) cpSync(`public/${f}`, `dist/${f}`);
 const states = JSON.parse(readFileSync("public/data/states.geojson", "utf8"));
 writeFileSync("dist/data/states.json", readFileSync("public/data/states.geojson"));
 for (const { properties: p } of states.features) {
@@ -69,11 +71,13 @@ for (const [id, series] of Object.entries(JSON.parse(readFileSync("lib/data/seri
 writeFileSync("dist/index.html", `<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Macro Atlas</title>
-<meta name="claude:search" content="Macro Atlas is an interactive 3D globe at night, with glowing borders and city lights, for exploring countries and US states. Pick a place to see its economy, demographics and history, color the map by GDP, inflation or population, play the years from 1990 to 2025, and use rankings and side-by-side comparison. Also known as a world economy map, macro map or country data explorer.">
+<meta name="claude:search" content="Macro Atlas is an interactive 3D globe at night, with glowing borders and city lights, for exploring countries and US states. Pick a place to start from a question or the news, see its economy, markets, real estate, crime, demographics and history, compare two eras such as Japan in 1980 and China in 2010, set price alerts, color the map by GDP, inflation or population, play the years from 1990 to 2025, and use rankings and side-by-side comparison. Also known as a world economy map, macro map or country data explorer.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="./app.css"></head>
+<link rel="stylesheet" href="./app.css">
+<link rel="stylesheet" href="./extras.css"></head>
 <body class="font-sans antialiased"><div id="root"><p style="position:fixed;inset:0;display:grid;place-items:center;color:#93a1b8;font-size:14px">Loading the globe</p></div>
+<script src="./extras.js"></script>
 <script src="./app.js"></script></body></html>
 `);
 const count = readdirSync("dist", { recursive: true, withFileTypes: true }).filter((d) => d.isFile()).length;

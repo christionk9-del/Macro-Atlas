@@ -5,8 +5,9 @@ import { useId, useState, type KeyboardEvent, type PointerEvent } from "react";
 export interface Line { name: string; color: string; points: [number, number][] }
 
 /** A small line chart. The first line gets a soft fill when it stands alone. */
-export function Chart({ lines, format, height = 74, mark, onScrub }: { lines: Line[]; format: (v: number) => string; height?: number; mark?: number;
-  /** Called with the year under the pointer, or null when it leaves. Turns on dragging. */ onScrub?: (year: number | null) => void }) {
+export function Chart({ lines, format, height = 74, mark, onScrub, xLabel = String }: { lines: Line[]; format: (v: number) => string; height?: number; mark?: number;
+  /** Names a spot along the bottom, when it is not a year. */ xLabel?: (x: number) => string;
+  /** Called with the year under the pointer, or null when it leaves. Without it the chart shows its own readout. */ onScrub?: (year: number | null) => void }) {
   const [picked, setPicked] = useState<number | null>(null);
   const id = useId();
   const all = lines.flatMap((l) => l.points);
@@ -42,15 +43,30 @@ export function Chart({ lines, format, height = 74, mark, onScrub }: { lines: Li
     const i = picked == null ? years.length - 1 : years.indexOf(picked) + by;
     pick(years[Math.max(0, Math.min(years.length - 1, i))]);
   };
-  const scrub = onScrub && { tabIndex: 0, style: { touchAction: "pan-y", cursor: "crosshair", userSelect: "none" } as const,
+  const scrub = { tabIndex: 0, style: { touchAction: "pan-y", cursor: "crosshair", userSelect: "none", WebkitUserSelect: "none", WebkitTouchCallout: "none" } as const,
     onPointerDown: drag, onPointerMove: drag, onPointerLeave: () => pick(null), onPointerCancel: () => pick(null), onKeyDown: step, onBlur: () => pick(null) };
   const middle = Math.round((x0 + x1) / 2);
   return (
     <figure>
+      {!onScrub && (
+        <p className="mb-1 min-h-[18px] text-xs text-mute tabular-nums">
+          {picked == null ? "Drag across the chart to see each year" : (
+            <span className="text-ink"><b>{picked}</b>{lines.map((l) => {
+              const p = l.points.find(([x]) => x === picked);
+              return (
+                <span key={l.name} className="ml-2.5 inline-block whitespace-nowrap">
+                  {lines.length > 1 && <i className="mr-1.5 inline-block size-2 rounded-full" style={{ background: l.color }} />}
+                  {lines.length > 1 && `${l.name} `}{p ? format(p[1]) : "No data"}
+                </span>
+              );
+            })}</span>
+          )}
+        </p>
+      )}
       <div className="relative" {...scrub}>
         {picked != null && <span className="pointer-events-none absolute inset-y-0 w-px bg-white/50" style={{ left: `${(px(picked) / w) * 100}%` }} />}
         <svg viewBox={`0 0 ${w} ${height}`} preserveAspectRatio="none" className="block w-full" style={{ height }} role="img"
-          aria-label={lines.map((l) => `${l.name}: ${l.points.length ? `${format(l.points[0][1])} in ${l.points[0][0]}, ${format(l.points.at(-1)![1])} in ${l.points.at(-1)![0]}` : "no data"}`).join(". ")}>
+          aria-label={lines.map((l) => `${l.name}: ${l.points.length ? `${format(l.points[0][1])} in ${xLabel(l.points[0][0])}, ${format(l.points.at(-1)![1])} in ${xLabel(l.points.at(-1)![0])}` : "no data"}`).join(". ")}>
           <defs><linearGradient id={id} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={lines[0].color} stopOpacity="0.4" /><stop offset="1" stopColor={lines[0].color} stopOpacity="0.03" /></linearGradient></defs>
           {[0.33, 0.66].map((t) => <path key={t} d={`M0 ${height * t}H${w}`} stroke="#8caadc" strokeOpacity="0.2" strokeDasharray="2 4" vectorEffect="non-scaling-stroke" />)}
           {y0 < 0 && <path d={`M0 ${py(0)}H${w}`} stroke="#8caadc" strokeOpacity="0.5" vectorEffect="non-scaling-stroke" />}
@@ -62,7 +78,7 @@ export function Chart({ lines, format, height = 74, mark, onScrub }: { lines: Li
         ))}
       </div>
       <figcaption className="mt-1 flex justify-between text-xs text-mute tabular-nums">
-        {x0 === x1 ? <span className="mx-auto">{x0}</span> : <><span>{x0}</span>{x1 - x0 > 3 && <span>{middle}</span>}<span>{x1}</span></>}
+        {x0 === x1 ? <span className="mx-auto">{xLabel(x0)}</span> : <><span>{xLabel(x0)}</span>{x1 - x0 > 3 && <span>{xLabel(middle)}</span>}<span>{xLabel(x1)}</span></>}
       </figcaption>
     </figure>
   );

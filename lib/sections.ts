@@ -10,13 +10,10 @@ export const SECTIONS: Section[] = [
     { id: "trade", label: "Trade", covers: "Exports, imports, trade balance", phase: 0 },
     { id: "government", label: "Government", covers: "Debt-to-GDP, budget balance", phase: 0 },
   ] },
-  { id: "markets", label: "Markets", subs: [
-    { id: "stocks", label: "Stocks", covers: "Main index or country ETF", phase: 4 },
-    { id: "currency", label: "Currency", covers: "Exchange rate vs USD", phase: 4 },
-    { id: "bonds", label: "Bonds", covers: "10-year government yield", phase: 4 },
-    { id: "commodities", label: "Commodities", covers: "The ones that matter most here", phase: 4 },
-  ] },
+  { id: "markets", label: "Markets", subs: [] },
+  { id: "news", label: "News", subs: [] },
   { id: "realestate", label: "Real Estate", subs: [] },
+  { id: "crime", label: "Crime", subs: [] },
   { id: "demographics", label: "Demographics", subs: [
     { id: "population", label: "Population", covers: "Total, growth, density, world rank", phase: 0 },
     { id: "age", label: "Age", covers: "Median age, age breakdown", phase: 0 },

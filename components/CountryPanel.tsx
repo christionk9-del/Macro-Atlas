@@ -3,6 +3,8 @@
 import type { Country } from "@/lib/countries";
 import { flagUrl } from "@/lib/paths";
 import { SECTIONS } from "@/lib/sections";
+import { useEffect, useRef } from "react";
+import { CrimeSection } from "./CrimeSection";
 import { DemographicsSection } from "./DemographicsSection";
 import { EconomicsSection } from "./EconomicsSection";
 import { Fold } from "./Fold";
@@ -24,9 +26,11 @@ interface Props {
   pinned: boolean;
   onPin: () => void;
   onClose: () => void;
+  /** The section that starts open. */
+  open: string;
 }
 
-export function CountryPanel({ country, peers, year, pinned, onPin, onClose }: Props) {
+export function CountryPanel({ country, peers, year, pinned, onPin, onClose, open }: Props) {
   const button = "grid size-9 shrink-0 place-items-center rounded-lg hover:bg-white/10";
   return (
     <div className="flex max-h-[inherit] flex-col">
@@ -40,12 +44,15 @@ export function CountryPanel({ country, peers, year, pinned, onPin, onClose }: P
         </div>
         <button type="button" onClick={onPin} aria-pressed={pinned} aria-label={pinned ? "Let the panel follow the cursor" : `Keep ${country.name} open`}
           title={pinned ? "Pinned" : "Pin"} className={`${button} max-md:hidden ${pinned ? "text-gold" : "text-mute"}`}><Icon name="pin" className="size-[18px]" /></button>
+        <button type="button" onClick={() => window.MacroExtras?.alerts(country)} aria-label={`Set an alert for ${country.name}`} title="Set an alert" className={`${button} text-mute hover:text-ink`}><Icon name="bell" className="size-[18px]" /></button>
         <button type="button" onClick={onClose} aria-label="Close panel" className={`${button} text-mute hover:text-ink`}><Icon name="close" className="size-[18px]" /></button>
       </header>
       <div className="overflow-y-auto overscroll-contain">
         {SECTIONS.map((section) => (
-          <Fold key={section.id} label={section.label} icon={section.id as IconName} startOpen={section.id === "economics"}>
-            {section.id === "economics" ? <EconomicsSection place={country} peers={peers} year={year} /> : section.id === "realestate" ? <RealEstateSection place={country} /> : (
+          <Fold key={section.id} label={section.label} icon={section.id as IconName} startOpen={section.id === open}>
+            {section.id === "economics" ? <EconomicsSection place={country} peers={peers} year={year} /> : section.id === "realestate" ? <RealEstateSection place={country} />
+              : section.id === "crime" ? <CrimeSection place={country} />
+                : section.id === "markets" || section.id === "news" ? <ExtrasPart place={country} part={section.id} /> : (
               <div className="py-1.5">
                 {section.subs.map((sub) => (
                   <Fold key={sub.id} label={sub.label}>
@@ -61,4 +68,11 @@ export function CountryPanel({ country, peers, year, pinned, onPin, onClose }: P
       </div>
     </div>
   );
+}
+
+/** Markets and News are drawn by public/extras.js. */
+function ExtrasPart({ place, part }: { place: Country; part: string }) {
+  const host = useRef<HTMLDivElement>(null);
+  useEffect(() => window.MacroExtras?.mount(host.current, place, part), [place, part]);
+  return <div ref={host} />;
 }

@@ -64,7 +64,7 @@
 
   // ---------- data ----------
   const files = {};
-  const load = (name) => files[name] ??= fetch(`./data/${name}.json`)
+  const load = (name) => files[name] ??= fetch(window.MACRO_FILES?.[name] ?? `./data/${name}.json`)
     .then((r) => { if (!r.ok) throw Error(r.status); return r.json(); })
     .catch((e) => { delete files[name]; throw e; });
   const zip = (m, code) => m.dates.map((d, i) => [d, m.fx[code]?.[i]]).filter((p) => p[1] != null);
@@ -161,7 +161,7 @@
   const home = (place) => (place.kind === "state" ? "USA" : place.iso3);
   const tv = (sym) => `https://www.tradingview.com/symbols/${sym}/`;
   const TOPICS = [["stocks", "Stocks"], ["currency", "Currency"], ["bonds", "Bonds"], ["commodities", "Commodities"]];
-  let topic = "stocks";
+  let topic = "stocks", wanted = null; // wanted: a commodity to open first, once
 
   function markets(root, place, life) {
     const iso = home(place), body = h("div", { "aria-live": "polite" });
@@ -258,11 +258,25 @@
       list.replaceChildren(...ids.filter((x) => x !== id).map((x) => h("button", { type: "button", class: "mx-row", onclick: () => open(x) },
         h("span", {}, COM[x].name, own(x) ? h("small", {}, "A top export here") : ""), h("b", {}, usd(m.com[x].at(-1)[1])))));
     };
-    open(ids[0]);
+    open(COM[wanted] ? wanted : ids[0]);
+    wanted = null;
     return [own(ids[0]) ? h("p", { class: "mx-note" }, `Top exports: ${exports}`) : h("p", { class: "mx-note" }, "None of these five is among this place's top exports."), box, list];
   }
 
   // ---------- News ----------
+  async function searchNews(keyword, days) {
+    const from = new Date(Date.now() - days * 864e5).toLocaleDateString("en-CA");
+    return (await call("search_news", { keyword, start_date: from }))?.data ?? [];
+  }
+  /** For the opening screen. Turning it on here also turns on live data in the panels. */
+  async function headlines() {
+    try {
+      const items = await searchNews("economy", 2);
+      live = true; store.set("live", true);
+      return items.map((n) => ({ title: n.title, url: /^https:\/\//.test(n.url) ? n.url : null, source: n.source, at: n.publish_time.slice(0, 19) + "Z" }))
+        .sort((a, b) => b.at.localeCompare(a.at)).slice(0, 6);
+    } catch (e) { throw Error(why(e)); }
+  }
   async function news(root, place, life) {
     const box = h("div", { "aria-live": "polite" }), more = h("p", { class: "mx-src" },
       link(`Search Google News for ${place.name}`, `https://news.google.com/search?q=${encodeURIComponent(place.name + " economy")}`));
@@ -272,9 +286,8 @@
       if (!live) return put(h("p", { class: "mx-note" }, `Market headlines that mention ${place.name}, from the past month.`), goLive(show));
       put(h("p", { class: "mx-note" }, "Loading"));
       try {
-        const ago = new Date(Date.now() - 30 * 864e5).toLocaleDateString("en-CA");
         const word = { "United States of America": "US economy", "United States": "US economy" }[place.name] ?? place.name;
-        const items = (await call("search_news", { keyword: word, start_date: ago }))?.data ?? [];
+        const items = await searchNews(word, 30);
         put(...(items.length ? items.slice(0, 10).map((n) => h("article", { class: "mx-news" },
           /^https:\/\//.test(n.url) ? link(n.title, n.url) : h("span", {}, n.title),
           h("small", {}, `${n.source}, ${day(n.publish_time.slice(0, 19) + "Z")}`))) : [h("p", { class: "mx-note" }, `No market headlines about ${place.name} in the past month.`)]),
@@ -411,5 +424,8 @@
       return () => { life.done = true; root.remove(); };
     },
     alerts: openAlerts,
+    topic: (id, item) => { topic = id; wanted = item ?? null; },
+    live: () => live,
+    headlines,
   };
 }

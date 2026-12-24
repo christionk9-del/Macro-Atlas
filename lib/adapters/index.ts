@@ -1,10 +1,13 @@
 import file from "@/lib/data/series.json";
+import homicide from "@/lib/data/homicide.json";
 import housePrices from "@/lib/data/house-prices.json";
+import propertyCrime from "@/lib/data/property-crime.json";
+import violentCrime from "@/lib/data/violent-crime.json";
 import type { Metric } from "@/lib/metrics";
 import type { EconomicsAdapter, Series } from "./types";
 import { worldBank } from "./worldBank";
 
-const SAVED = { ...file, "house-prices": housePrices } as unknown as Record<string, Series>;
+const SAVED = { ...file, homicide, "violent-crime": violentCrime, "property-crime": propertyCrime, "house-prices": housePrices } as unknown as Record<string, Series>;
 // Order is preference. A licensed Statista adapter goes first once you have a key and its docs.
 const economics: EconomicsAdapter[] = [worldBank];
 
