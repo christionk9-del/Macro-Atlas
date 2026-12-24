@@ -50,3 +50,5 @@ button.mx-row:hover{color:var(--color-signal)}
 .capital span{position:absolute;top:10px;left:0;transform:translate(-50%);white-space:nowrap;font-size:12px;font-weight:600;color:#fff;text-shadow:0 0 3px #04060d,0 0 3px #04060d,0 1px 5px #04060d}
 .capital.side span{top:-9px;left:14px;transform:none}
 .pin.near b{display:none}
+.mx-tv{height:380px;margin:8px 0;border-radius:8px;overflow:hidden}
+.mx-tv>div,.mx-tv iframe{height:100%!important;width:100%!important}

@@ -10,6 +10,11 @@
     CHN: "MCHI", HKG: "EWH", TWN: "EWT", KOR: "EWY", IND: "INDA", IDN: "EIDO", MYS: "EWM", PHL: "EPHE",
     SGP: "EWS", THA: "THD", VNM: "VNM", AUS: "EWA", NZL: "ENZL",
   };
+  // TradingView needs the exchange too. Funds not listed here trade on NYSE Arca, which it calls AMEX.
+  const LISTED = {
+    TUR: "NASDAQ", UAE: "NASDAQ", QAT: "NASDAQ", MCHI: "NASDAQ", ENZL: "NASDAQ",
+    ECH: "CBOE", EDEN: "CBOE", EFNL: "CBOE", KWT: "CBOE", INDA: "CBOE", VNM: "CBOE",
+  };
   // Countries whose 10-year yield has a TradingView page, by two-letter code.
   const YIELD = {
     USA: "US", CAN: "CA", MEX: "MX", BRA: "BR", GBR: "GB", DEU: "DE", FRA: "FR", ITA: "IT", ESP: "ES", NLD: "NL",
@@ -162,6 +167,20 @@
   // ---------- Markets ----------
   const home = (place) => (place.kind === "state" ? "USA" : place.iso3);
   const tv = (sym) => `https://www.tradingview.com/symbols/${sym}/`;
+  // TradingView's own embed, loaded only when someone opens a market. The demo inside Claude blocks outside scripts.
+  const embeds = !!window.MACRO_FILES;
+  function tradingView(symbol, name) {
+    const box = h("div", { class: "tradingview-widget-container", role: "group", "aria-label": `TradingView chart of ${name}` },
+      h("div", { class: "tradingview-widget-container__widget" }));
+    const js = h("script", { src: "https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js", async: true });
+    js.textContent = JSON.stringify({
+      autosize: true, symbol, interval: "D", range: "12M", timezone: "exchange", theme: "dark", style: "3", locale: "en",
+      hide_side_toolbar: true, hide_top_toolbar: true, hide_volume: true, withdateranges: true, allow_symbol_change: false, save_image: false, calendar: false, support_host: "https://www.tradingview.com",
+    });
+    js.onerror = () => box.replaceWith(h("p", { class: "mx-note" }, "The TradingView chart did not load. An ad blocker may be stopping it."));
+    box.append(js);
+    return h("div", { class: "mx-tv" }, box); // the embed resizes its own container, so the height is set outside it
+  }
   const TOPICS = [["stocks", "Stocks"], ["currency", "Currency"], ["bonds", "Bonds"], ["commodities", "Commodities"]];
   let topic = "stocks", wanted = null; // wanted: a commodity to open first, once
 
@@ -191,7 +210,7 @@
     if (!sym) return put(h("p", { class: "mx-note" }, "No US-listed fund tracks this country's stock market on its own."));
     const what = h("p", { class: "mx-note" }, iso === "USA" ? "SPY tracks the S&P 500." : `${sym} is a US-listed fund that holds this country's stocks. Its price is in US dollars.`);
     const page = h("p", { class: "mx-src" }, link(`Open ${sym} on TradingView`, tv(sym)));
-    if (!live) return put(what, goLive(again), page);
+    if (!live) return put(embeds ? tradingView(`${LISTED[sym] ?? "AMEX"}:${sym}`, sym) : "", what, goLive(again), page);
     try {
       const [bars, first] = await Promise.all([
         call("get_stock_bars", { symbols: [sym], category: "US_ETF", timespan: "D", count: 260 }), snapshot([sym]),
