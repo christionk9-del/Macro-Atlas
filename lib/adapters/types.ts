@@ -1,0 +1,23 @@
+export interface SourceLink { name: string; url: string }
+
+/** One measure for every place and year. */
+export interface Series {
+  metricId: string;
+  /** The day a saved copy was made, or null when the figures were just fetched. */
+  saved: string | null;
+  country: SourceLink;
+  /** Present when the measure also covers US states. */
+  state?: SourceLink;
+  /** Year and value, oldest first, keyed by place id. */
+  values: Record<string, [number, number][]>;
+}
+
+export interface EconomicsAdapter {
+  name: string;
+  isEnabled(): boolean;
+  getSeries(metric: { id: string; indicator: string }): Promise<Series>;
+}
+
+/** One line in the Economics drop-down. */
+export interface Fact { l: string; t: string; y: number | null; s: "cia" | "calculated" | "bea" | "census" | "bls" }
+export type EconomyFacts = Record<"overview" | "prices" | "labor" | "trade" | "government", Fact[]>;

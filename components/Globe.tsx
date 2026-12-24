@@ -1,0 +1,303 @@
+"use client";
+
+import { useEffect, useImperativeHandle, useRef } from "react";
+import type { Cesium3DTileset, CesiumWidget, GroundPolylinePrimitive, ImageryLayer, ImageryProvider } from "cesium";
+import { borderLines, countryAt, type Country } from "@/lib/countries";
+import { loadCesium, type CesiumNS } from "@/lib/globe/loadCesium";
+import { paintLayer } from "@/lib/globe/paintLayer";
+import { IS_STATIC, paths } from "@/lib/paths";
+
+export interface GlobeHandle {
+  zoom: (factor: number) => void;
+  home: () => void;
+}
+export interface GlobeProps {
+  ref?: React.Ref<GlobeHandle>;
+  countries: Country[];
+  states: Country[];
+  /** True while US states can be picked and colored. */
+  showStates: boolean;
+  /** Colors for the current map, or null for plain Earth. */
+  colorOf: ((c: Country) => string | null) | null;
+  day: boolean;
+  selected: Country | null;
+  hovered: Country | null;
+  /** Changing this object flies to its place. */
+  target: { place: Country } | null;
+  spin: boolean;
+  onHover: (c: Country | null) => void;
+  onSelect: (c: Country) => void;
+  onReady: () => void;
+  onNotice: (message: string) => void;
+}
+
+interface Scene {
+  C: CesiumNS;
+  viewer: CesiumWidget;
+  earth: Partial<Record<"night" | "day", ImageryLayer>>;
+  map: ImageryLayer | null;
+  borders: ImageryLayer | null;
+  mark: ImageryLayer | null;
+  tileset: Cesium3DTileset | null;
+  tileLines: GroundPolylinePrimitive | null;
+}
+
+const GOOGLE_KEY = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
+const IDLE_MS = 5000;
+const SPIN_RATE = 0.03; // radians per second, about three and a half minutes a turn
+const RADIUS = 6378137;
+const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+export function Globe(props: GlobeProps) {
+  const host = useRef<HTMLDivElement>(null);
+  const halo = useRef<HTMLDivElement>(null);
+  const pin = useRef<HTMLDivElement>(null);
+  const scene = useRef<Scene | null>(null);
+  const latest = useRef(props);
+  latest.current = props;
+
+  useImperativeHandle(props.ref, () => ({
+    zoom(factor) {
+      const ref = scene.current;
+      if (!ref) return;
+      const p = ref.viewer.camera.positionCartographic;
+      const height = Math.min(Math.max(p.height * factor, 3e5), 4e7);
+      ref.viewer.camera.flyTo({ destination: ref.C.Cartesian3.fromRadians(p.longitude, p.latitude, height), duration: calm() ? 0 : 0.45 });
+    },
+    home() {
+      const ref = scene.current;
+      if (!ref) return;
+      const at = latest.current.selected?.label ?? [-95, 30];
+      ref.viewer.camera.flyTo({ destination: ref.C.Cartesian3.fromDegrees(at[0], at[1] * 0.7, homeHeight(ref.viewer)), duration: calm() ? 0 : 1.4 });
+    },
+  }), []);
+
+  useEffect(() => {
+    let dead = false;
+    let cleanup = () => {};
+    (async () => {
+      const C = await loadCesium();
+      if (dead || !host.current) return;
+      const viewer = new C.CesiumWidget(host.current, {
+        baseLayer: false, skyBox: false, skyAtmosphere: false,
+        contextOptions: { webgl: { alpha: true } }, useBrowserRecommendedResolution: false,
+      });
+      viewer.resolutionScale = Math.min(window.devicePixelRatio || 1, 2) / (window.devicePixelRatio || 1);
+      const s = viewer.scene;
+      s.backgroundColor = C.Color.TRANSPARENT;
+      if (s.sun) s.sun.show = false;
+      if (s.moon) s.moon.show = false;
+      s.globe.baseColor = C.Color.fromCssColorString("#081433");
+      s.globe.showGroundAtmosphere = false;
+      s.fog.enabled = false;
+      const controls = s.screenSpaceCameraController;
+      controls.minimumZoomDistance = 2e5;
+      controls.maximumZoomDistance = 4e7;
+      controls.enableTilt = false;
+      viewer.camera.setView({ destination: C.Cartesian3.fromDegrees(-84, 22, homeHeight(viewer)) });
+
+      const ref: Scene = { C, viewer, earth: {}, map: null, borders: null, mark: null, tileset: null, tileLines: null };
+      scene.current = ref;
+      showEarth(ref, latest.current);
+      paintMap(ref, latest.current);
+      paintBorders(ref, latest.current);
+      paintMark(ref, latest.current);
+
+      if (GOOGLE_KEY && !IS_STATIC) {
+        C.createGooglePhotorealistic3DTileset({ key: GOOGLE_KEY, onlyUsingWithGoogleGeocoder: true }).then(
+          (tileset) => {
+            if (dead) return tileset.destroy();
+            ref.tileset = s.primitives.add(tileset) as Cesium3DTileset;
+            showEarth(ref, latest.current);
+          },
+          () => latest.current.onNotice("Google 3D Tiles did not load. Check the key, billing and Map Tiles API."),
+        );
+      }
+
+      const canvas = s.canvas;
+      let lastTouch = performance.now() - IDLE_MS;
+      let down = false;
+      const wake = () => { lastTouch = performance.now(); };
+      const pick = (x: number, y: number) => {
+        const hit = viewer.camera.pickEllipsoid(new C.Cartesian2(x, y), s.globe.ellipsoid);
+        if (!hit) return null;
+        const g = C.Cartographic.fromCartesian(hit);
+        const [lon, lat] = [C.Math.toDegrees(g.longitude), C.Math.toDegrees(g.latitude)];
+        const { showStates, states, countries } = latest.current;
+        return (showStates && countryAt(states, lon, lat)) || countryAt(countries, lon, lat);
+      };
+      // Moves are ignored while a button is down, so dragging never changes the panel.
+      const onMove = (e: PointerEvent) => {
+        wake();
+        if (!down && e.pointerType !== "touch") latest.current.onHover(pick(e.offsetX, e.offsetY));
+      };
+      const onDown = () => { wake(); down = true; };
+      const onUp = () => { wake(); down = false; };
+      const onLeave = (e: PointerEvent) => { if (e.pointerType !== "touch") latest.current.onHover(null); };
+      canvas.addEventListener("pointermove", onMove);
+      canvas.addEventListener("pointerdown", onDown);
+      canvas.addEventListener("pointerleave", onLeave);
+      canvas.addEventListener("wheel", wake, { passive: true });
+      window.addEventListener("pointerup", onUp);
+      window.addEventListener("pointercancel", onUp);
+      viewer.screenSpaceEventHandler.setInputAction((e: { position: { x: number; y: number } }) => {
+        const place = pick(e.position.x, e.position.y);
+        if (place) latest.current.onSelect(place);
+      }, C.ScreenSpaceEventType.LEFT_CLICK);
+
+      let prev = performance.now();
+      const stopSpin = s.preUpdate.addEventListener(() => {
+        const now = performance.now();
+        const dt = Math.min((now - prev) / 1000, 0.1);
+        prev = now;
+        if (!latest.current.spin || down || now - lastTouch < IDLE_MS || viewer.camera.positionCartographic.height < 6e6) return;
+        viewer.camera.rotate(C.Cartesian3.UNIT_Z, SPIN_RATE * dt);
+      });
+      const stopOverlay = s.postRender.addEventListener(() => placeOverlay(ref, latest.current, halo.current, pin.current));
+
+      cleanup = () => {
+        stopSpin();
+        stopOverlay();
+        window.removeEventListener("pointerup", onUp);
+        window.removeEventListener("pointercancel", onUp);
+        scene.current = null;
+        viewer.destroy();
+      };
+      latest.current.onReady();
+    })().catch((err: Error) => { if (!dead) latest.current.onNotice(err.message); });
+    return () => { dead = true; cleanup(); };
+  }, []);
+
+  const { colorOf, showStates, day, selected, hovered, target, states } = props;
+  useEffect(() => { if (scene.current) showEarth(scene.current, latest.current); }, [day, colorOf]);
+  useEffect(() => { if (scene.current) paintMap(scene.current, latest.current); }, [colorOf, showStates, states]);
+  useEffect(() => { if (scene.current) { paintBorders(scene.current, latest.current); paintMark(scene.current, latest.current); } }, [showStates, states]);
+  useEffect(() => { if (scene.current) paintMark(scene.current, latest.current); }, [selected, hovered, colorOf]);
+
+  useEffect(() => {
+    const ref = scene.current;
+    if (!ref || !target) return;
+    const { place } = target;
+    const [w, s, e, n] = place.mainBox;
+    const span = Math.max((e - w) * Math.cos((((s + n) / 2) * Math.PI) / 180), n - s);
+    const home = homeHeight(ref.viewer);
+    const height = place.kind === "state"
+      ? Math.min(Math.max(span * 6.5e5, 2.6e6), home)
+      : Math.min(Math.max(span * 7e5, 7e6), home);
+    // From far away, look from nearer the equator so the globe sits upright.
+    const lean = 1 - 0.32 * Math.min(1, height / home);
+    ref.viewer.camera.flyTo({
+      destination: ref.C.Cartesian3.fromDegrees(place.label[0], place.label[1] * lean, height),
+      duration: calm() ? 0 : 1.5,
+    });
+  }, [target]);
+
+  const labeled = hovered ?? selected;
+  return (
+    <div className="globe-frame" aria-hidden="true">
+      <div ref={host} className="absolute inset-0" />
+      <div ref={halo} className="halo" />
+      <div ref={pin} className="pin">
+        {labeled && <><span>{labeled.name}</span><i /><b /></>}
+      </div>
+    </div>
+  );
+}
+
+/** Camera height at which the whole globe fills about three quarters of the free space. */
+function homeHeight(viewer: CesiumWidget) {
+  const { clientWidth: w, clientHeight: h } = viewer.canvas;
+  const free = Math.min(h - 150, window.innerWidth - (window.innerWidth > 760 ? 420 : 24));
+  const fovy = (viewer.camera.frustum as { fovy?: number }).fovy ?? 1;
+  const half = Math.atan(((free * 0.485) / (h / 2)) * Math.tan((w ? fovy : 1) / 2));
+  return RADIUS / Math.sin(half) - RADIUS;
+}
+
+function showEarth(ref: Scene, { day, colorOf, onNotice }: GlobeProps) {
+  const { C, viewer, earth, tileset } = ref;
+  const want = day ? "day" : "night";
+  if (!earth[want]) {
+    const layer = C.ImageryLayer.fromProviderAsync(
+      C.SingleTileImageryProvider.fromUrl(paths.earth(want)) as Promise<ImageryProvider>, {});
+    layer.errorEvent.addEventListener(() => onNotice("The Earth picture did not load."));
+    viewer.imageryLayers.add(layer, 0);
+    earth[want] = layer;
+  }
+  // Google's tiles are a daylight photograph, so they stand in for the day view of plain Earth.
+  const google = !!tileset && day && !colorOf;
+  if (tileset) tileset.show = google;
+  viewer.scene.globe.show = !google;
+  for (const k of ["night", "day"] as const) if (earth[k]) earth[k].show = k === want;
+  if (google && !ref.tileLines) {
+    const instances = viewer.isDestroyed() ? [] : latestCountries.flatMap((c) => borderLines(c).map((line) => new C.GeometryInstance({
+      geometry: new C.GroundPolylineGeometry({
+        positions: C.Cartesian3.fromDegreesArray(line.flatMap(([x, y]) => [x, y])), width: 1.5, arcType: C.ArcType.RHUMB,
+      }),
+    })));
+    ref.tileLines = viewer.scene.primitives.add(new C.GroundPolylinePrimitive({
+      geometryInstances: instances,
+      appearance: new C.PolylineMaterialAppearance({ material: C.Material.fromType("Color", { color: C.Color.fromCssColorString("rgba(235,248,252,0.7)") }) }),
+      classificationType: C.ClassificationType.CESIUM_3D_TILE,
+    })) as GroundPolylinePrimitive;
+  }
+  if (ref.tileLines) ref.tileLines.show = google;
+}
+let latestCountries: Country[] = [];
+
+/** Puts a new layer in place and drops the old one once the new tiles have had time to draw. */
+function swap(ref: Scene, key: "map" | "borders" | "mark", next: ImageryLayer | null, wait: number) {
+  const { viewer } = ref;
+  const old = ref[key];
+  ref[key] = next;
+  if (next) viewer.imageryLayers.add(next);
+  // Order from the ground up: Earth, map colors, borders, selection.
+  for (const k of ["map", "borders", "mark"] as const) if (ref[k]) viewer.imageryLayers.raiseToTop(ref[k]);
+  if (old) setTimeout(() => { if (!viewer.isDestroyed()) viewer.imageryLayers.remove(old, true); }, next ? wait : 0);
+}
+
+function paintMap(ref: Scene, { colorOf, countries, states, showStates }: GlobeProps) {
+  latestCountries = countries;
+  const places = showStates ? [...countries, ...states] : countries;
+  swap(ref, "map", colorOf && paintLayer(ref.C, places, (c) => { const fill = colorOf(c); return fill ? { fill } : null; }, 0.82), 350);
+}
+function paintBorders(ref: Scene, { countries, states, showStates }: GlobeProps) {
+  const places = showStates ? [...countries, ...states] : countries;
+  swap(ref, "borders", paintLayer(ref.C, places, (c) => ({ stroke: c.kind === "state" ? "rgba(150,195,255,0.45)" : "rgba(140,180,240,0.32)", width: 0.9 })), 250);
+}
+function paintMark(ref: Scene, { selected, hovered, colorOf }: GlobeProps) {
+  const places = [...new Set([selected, hovered].filter((c) => c !== null))];
+  const next = places.length ? paintLayer(ref.C, places, (c) => c === selected
+    ? { fill: colorOf ? undefined : "rgba(62,126,246,0.42)", stroke: colorOf ? "#ffffff" : "#a9d3ff", width: 1.5, glow: "#3f90ff" }
+    : { fill: colorOf ? "rgba(255,255,255,0.12)" : "rgba(90,150,255,0.24)", stroke: "rgba(170,210,255,0.9)", width: 1.3 }) : null;
+  swap(ref, "mark", next, 180);
+}
+
+function placeOverlay({ C, viewer }: Scene, { selected, hovered }: GlobeProps, halo: HTMLElement | null, pin: HTMLElement | null) {
+  const s = viewer.scene;
+  const { camera } = viewer;
+  const distance = C.Cartesian3.magnitude(camera.positionWC);
+  const { clientWidth: w, clientHeight: h } = viewer.canvas;
+  if (halo) {
+    const center = s.cartesianToCanvasCoordinates(C.Cartesian3.ZERO);
+    const fovy = (camera.frustum as { fovy?: number }).fovy ?? 1;
+    const r = (Math.tan(Math.asin(Math.min(1, RADIUS / distance))) / Math.tan(fovy / 2)) * (h / 2);
+    const fits = center && Number.isFinite(r) && r < Math.max(w, h) * 1.4;
+    halo.style.opacity = fits ? String(Math.min(1, Math.max(0, 1.9 - r / (Math.min(w, h) * 0.62)))) : "0";
+    if (fits) {
+      halo.style.width = halo.style.height = `${r * 2}px`;
+      halo.style.transform = `translate(${center.x - r}px, ${center.y - r}px)`;
+    }
+  }
+  if (pin) {
+    const place = hovered ?? selected;
+    let shown = false;
+    if (place) {
+      const at = C.Cartesian3.fromDegrees(place.label[0], place.label[1]);
+      const up = C.Cartesian3.normalize(at, new C.Cartesian3());
+      const away = C.Cartesian3.normalize(C.Cartesian3.subtract(camera.positionWC, at, new C.Cartesian3()), new C.Cartesian3());
+      const p = C.Cartesian3.dot(up, away) > 0.08 ? s.cartesianToCanvasCoordinates(at) : undefined;
+      if (p) { pin.style.transform = `translate(${p.x}px, ${p.y}px)`; shown = true; }
+    }
+    pin.style.opacity = shown ? "1" : "0";
+  }
+}

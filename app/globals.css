@@ -1,0 +1,67 @@
+@import "tailwindcss";
+@import "@fontsource-variable/inter/index.css";
+
+@theme {
+  --font-sans: "Inter Variable", system-ui, sans-serif;
+  --color-abyss: #04060d;
+  --color-card: #0c1220;
+  --color-ink: #eef3fb;
+  --color-mute: #93a1b8;
+  --color-signal: #6aaeff;
+  --color-gold: #e9bd62;
+  --color-line: rgb(140 170 220 / 0.17);
+}
+
+html, body { height: 100%; background: var(--color-abyss); color: var(--color-ink); overflow: hidden; }
+button, select, summary { cursor: pointer; }
+select option { background: #0c1220; color: #eef3fb; }
+:focus-visible { outline: 2px solid var(--color-signal); outline-offset: 2px; }
+
+@utility glass {
+  background: rgb(11 17 30 / 0.88);
+  backdrop-filter: blur(16px);
+  border: 1px solid var(--color-line);
+  box-shadow: 0 16px 44px rgb(0 0 0 / 0.45);
+}
+
+/* The frame is wider than the window by the width of the panel, which centers the globe in the space left over. */
+.globe-frame { position: absolute; inset: 0; width: calc(100% + 330px); }
+.cesium-widget, .cesium-widget canvas { width: 100%; height: 100%; touch-action: none; }
+.halo {
+  position: absolute; top: 0; left: 0; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle closest-side, transparent 62%, rgb(48 112 235 / 0.1) 80%, rgb(66 138 255 / 0.32) 94%, rgb(140 200 255 / 0.85) 99.6%, rgb(140 200 255 / 0.4) 100%);
+  box-shadow: 0 0 22px 2px rgb(90 160 255 / 0.5), 0 0 90px 14px rgb(40 105 235 / 0.35);
+}
+.pin { position: absolute; top: 0; left: 0; pointer-events: none; }
+.pin span {
+  position: absolute; bottom: 38px; left: 0; transform: translateX(-50%); white-space: nowrap; padding: 6px 11px; border-radius: 7px;
+  background: rgb(10 16 28 / 0.94); border: 1px solid rgb(150 185 240 / 0.35); font-size: 13px; font-weight: 600;
+}
+.pin i { position: absolute; bottom: 8px; left: -0.5px; width: 1px; height: 30px; background: rgb(255 255 255 / 0.7); }
+.pin b {
+  position: absolute; left: -6px; top: -6px; width: 12px; height: 12px; border-radius: 50%; background: #ffe2a6; border: 2px solid var(--color-gold);
+  box-shadow: 0 0 0 6px rgb(233 189 98 / 0.25), 0 0 22px 8px rgb(233 189 98 / 0.45);
+}
+
+/* Smooth open and close without measuring heights. */
+.fold { display: grid; grid-template-rows: 0fr; visibility: hidden; transition: grid-template-rows 220ms ease, visibility 220ms; }
+.fold[data-open="true"] { grid-template-rows: 1fr; visibility: visible; }
+.fold > div { overflow: hidden; min-height: 0; }
+
+input[type="range"].years { appearance: none; background: none; width: 100%; height: 20px; cursor: pointer; }
+input[type="range"].years::-webkit-slider-runnable-track { height: 3px; border-radius: 3px; background: linear-gradient(90deg, var(--color-gold) var(--at), rgb(140 170 220 / 0.3) var(--at)); }
+input[type="range"].years::-moz-range-track { height: 3px; border-radius: 3px; background: linear-gradient(90deg, var(--color-gold) var(--at), rgb(140 170 220 / 0.3) var(--at)); }
+input[type="range"].years::-webkit-slider-thumb { appearance: none; width: 14px; height: 14px; margin-top: -5.5px; border-radius: 50%; background: #ffe2a6; border: 2px solid var(--color-gold); box-shadow: 0 0 12px rgb(233 189 98 / 0.6); }
+input[type="range"].years::-moz-range-thumb { width: 10px; height: 10px; border-radius: 50%; background: #ffe2a6; border: 2px solid var(--color-gold); }
+
+/* Imagery credits are a license condition: keep them visible. */
+.cesium-widget-credits { inset: 64px 342px auto auto !important; width: auto; text-align: right; font-family: var(--font-sans); opacity: 0.55; transform-origin: right top; scale: 0.72; }
+
+@media (max-width: 760px) {
+  .globe-frame { width: 100%; transition: transform 300ms ease; }
+  .globe-frame:where([data-sheet="true"] *) { transform: translateY(-24dvh); }
+  .cesium-widget-credits { inset: 64px auto auto 10px !important; transform-origin: left top; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+}

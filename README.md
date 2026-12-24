@@ -1,0 +1,78 @@
+# Macro Atlas
+
+An interactive 3D globe for countries and US states. Pick a place to see its economy, demographics and history, color the map by a measure, play the years, rank places and compare them.
+
+**Status:** Economics, Demographics and History work for 242 countries and territories, and for the 50 states and DC. Markets (phase 4) is still empty.
+
+## Run it
+
+You need Node.js 20.9 or newer.
+
+    npm install
+    npm run dev
+
+Open http://localhost:3000. No keys are needed to start.
+
+## Keys
+
+Copy `.env.example` to `.env.local`, paste in what you have, then restart `npm run dev`.
+
+| Key | Needed for | How to get it |
+| --- | --- | --- |
+| `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` | Google 3D Earth in the day view | At console.cloud.google.com, create a project, turn on billing, enable **Map Tiles API**, then create an API key under Credentials |
+| `APP_USER_AGENT` | Going live | Wikimedia asks every app to identify itself, for example `MacroAtlas/1.0 (you@example.com)` |
+| `STATISTA_API_KEY`, `WORLD_POPULATION_REVIEW_API_KEY`, `BRITANNICA_API_KEY` | Not used yet | Paid or licensed access from each company |
+
+**Protect the Google key.** Visitors can see it. In Google Cloud, restrict it to your website addresses and to Map Tiles API only, and set a daily quota.
+
+## Where things are
+
+- `lib/metrics.ts`: every map, chart and ranking. Add an entry to add one.
+- `lib/adapters/`: live sources (World Bank, Wikipedia), each with a saved fallback in `lib/data/`.
+- `components/Globe.tsx` and `lib/globe/paintLayer.ts`: the globe and what is painted on it.
+- `assets/states/`: official files behind the state figures, and `history.txt`, the state histories.
+
+## Rebuilding the saved data
+
+Run these in order. `build-states` must follow the two before it, and `build-economy` comes last.
+
+    git clone --depth 1 https://github.com/factbook/factbook.json
+    pip download geonamescache --no-deps     # unzip it for cities500.json
+    node scripts/build-history.mjs factbook.json
+    node scripts/build-demographics.mjs factbook.json cities500.json
+    node scripts/build-states.mjs cities500.json
+    node scripts/build-economy.mjs factbook.json
+
+`npm run build:static` writes the hosted demo, which has no server, to `dist/`.
+
+## Data notes
+
+- **Countries.** GDP, inflation and population are World Bank figures. Growth, unemployment, trade, budgets and history come from the CIA World Factbook, which is written from a US government point of view and closed in February 2026. With a server running, the World Bank also supplies growth, unemployment and trade balance.
+- **States.** GDP is from the Bureau of Economic Analysis (1997 to 2025). Population, births and deaths are Census Bureau estimates to July 2026. Income, work, language, race and age are from the 2024 American Community Survey. Median age is calculated from age groups. Unemployment for November 2026 is preliminary. Religion is a 2014 table from Wikipedia. Life expectancy is CDC, 2021.
+- **State histories** were written for this app, not copied from a source. Check them before relying on them.
+- **Cities.** The CIA lists only the biggest urban areas, so shorter lists are filled from GeoNames (CC BY 4.0), which usually counts the city alone.
+- **Borders** are Natural Earth 1:50m, which shows who controls an area in practice.
+- A map uses the chosen year or up to three years before it. Anything older is left gray.
+- Keep the Cesium and Google credits on the screen. Their terms require them.
+
+## Real Estate
+
+`components/RealEstateSection.tsx` shows a Realtor.com link for each country and state, house prices, US listings, and home ownership.
+Rebuild its data with `node scripts/build-housing.mjs`, which reads the files in `assets/housing/`:
+
+| File | Source |
+|---|---|
+| `bis-*.csv` | Bank for International Settlements, 57 countries, by way of github.com/datasets/house-prices-global |
+| `fhfa-states.csv` | FHFA House Price Index, by way of github.com/datasets/house-prices-us |
+| `realtor-2026-11.csv` | Realtor.com Economic Research, read from FRED's public release tables for November 2026 |
+| `acs-2024-5yr-housing.csv` | Census Bureau, tables B25003 and B25077 |
+| `census-homeownership.csv` | Census Bureau, Housing Vacancy Survey |
+| `eurostat-*.csv`, `ecb-mortgage-rates.csv` | Eurostat and the European Central Bank |
+
+- Realtor.com asks for credit to "Realtor.com Economic Research" with a link to its data library. FRED marks the series as copyrighted, so check the terms before charging for the app.
+- To refresh the listings each month, use the FRED API with a free key (series such as ACTLISCOUTX, MEDLISPRITX and MEDDAYONMARTX).
+- Realtor.com has no public listings feed. Showing single homes inside the app needs a licensed one.
+
+## The live page
+
+`live-site/` is a copy of the hosted demo. Its Markets, News, Crime, alerts, chart dragging and capital stars were added to the built page and are not in this source yet, so `npm run build:static` alone does not recreate it.
