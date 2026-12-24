@@ -2,7 +2,7 @@
 
 An interactive 3D globe for countries and US states. Start from a question or pick a place to see its economy, markets, real estate, crime, demographics and history. Color the map by a measure, play the years, rank places, and compare places or eras.
 
-**Status:** Economics, Markets, News, Real Estate, Crime, Demographics and History work, for 242 countries and territories and for the 50 states and DC. Google 3D Earth turns on when you add its key. TradingView appears as links; its charts are not built in yet.
+**Status:** Economics, Markets, News, Real Estate, Crime, Demographics and History work, for 242 countries and territories and for the 50 states and DC. Google 3D Earth turns on when you add its key. Markets shows TradingView charts; the claude.ai demo cannot load them, so it links to the full site instead.
 
 ## Run it
 

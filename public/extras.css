@@ -44,6 +44,20 @@ button.mx-row:hover{color:var(--color-signal)}
 .mx-bell{position:relative}
 [data-alert] .mx-bell::after{content:"";position:absolute;top:6px;right:6px;width:8px;height:8px;border-radius:50%;background:var(--color-gold)}
 @media(max-width:767px){.mx-dialog{left:8px;right:8px;width:auto}}
+/* TradingView chart. The country panel grows while Markets is open. */
+.mx-tv{height:420px;margin:0 -8px}
+.mx-tv .tradingview-widget-container__widget,.mx-tv iframe{height:100%;width:100%}
+.mx a.mx-full{width:max-content;max-width:100%;text-decoration:none;line-height:24px}
+@media(min-width:768px){
+section:has(.fold[data-open=true] .mx-markets){width:min(560px,46vw)}
+main:has(.fold[data-open=true] .mx-markets) .beside-panel{left:calc(min(560px,46vw) + 24px)}
+}
+@media(min-width:768px) and (max-width:1199px){main:has(.fold[data-open=true] .mx-markets) .beside-panel{display:none}}
+@media(max-width:767px){
+section:has(.fold[data-open=true] .mx-markets){max-height:78dvh}
+.mx-tv{height:min(400px,48dvh)}
+main:has(.fold[data-open=true] .mx-markets) .map-tools{display:none}
+}
 /* Capital city star on the globe */
 .capital{pointer-events:none;position:absolute;top:0;left:0;z-index:1}
 .capital svg{position:absolute;top:-9px;left:-9px;width:18px;height:18px;fill:#ffd873;stroke:#1a1203;stroke-width:1.6;stroke-linejoin:round;filter:drop-shadow(0 0 5px #ffd873b0)}

@@ -25,7 +25,7 @@ interface Props {
 
 export function BottomBar({ layer, onLayer, kind, onKind, metric, series, palette, year, onYear, playing, onPlay, drawer }: Props) {
   return (
-    <div className={`pointer-events-none absolute inset-x-2 bottom-2 z-10 flex flex-col items-center gap-2 md:bottom-3 md:left-[338px] ${drawer === "compare" ? "max-xl:hidden md:right-[588px]" : drawer ? "md:right-[360px]" : "md:right-3"}`}>
+    <div className={`beside-panel pointer-events-none absolute inset-x-2 bottom-2 z-10 flex flex-col items-center gap-2 md:bottom-3 md:left-[338px] ${drawer === "compare" ? "max-xl:hidden md:right-[588px]" : drawer ? "md:right-[360px]" : "md:right-3"}`}>
       <div className="flex w-full max-w-150 flex-wrap items-end justify-between gap-2">
         <div role="group" aria-label="Show" className="glass pointer-events-auto flex shrink-0 rounded-lg p-0.5 text-xs font-medium">
           {([["country", "World"], ["state", "US states"]] as const).map(([k, label]) => (
