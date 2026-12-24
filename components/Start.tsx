@@ -19,7 +19,7 @@ export function Start({ onAsk, onTrend, trends }: { onAsk: (q: Question) => void
   const { data } = useCountryData("start", load);
   return (
     <>
-      <div className="pointer-events-none absolute inset-x-2 top-16 z-15 flex flex-col gap-2 md:top-[72px] md:right-3 md:left-[334px]">
+      <div className="beside-panel pointer-events-none absolute inset-x-2 top-16 z-15 flex flex-col gap-2 md:top-[72px] md:right-3 md:left-[334px]">
         <nav aria-label="Questions to start with" className="no-bar pointer-events-auto flex gap-2 overflow-x-auto max-md:-mx-2 max-md:px-2">
           {QUESTIONS.map((q) => (
             <button key={q.id} type="button" onClick={() => onAsk(q)} className="glass flex h-11 shrink-0 items-center rounded-full px-4 text-[13.5px] font-semibold whitespace-nowrap hover:border-gold/60 hover:text-gold md:h-10">{q.ask}</button>

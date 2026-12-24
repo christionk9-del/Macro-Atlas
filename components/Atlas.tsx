@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { loadCountries, loadStates, type Country, type Kind } from "@/lib/countries";
 import { bandColors, bandOf, metricById, metricsFor, NO_DATA, pointAt, stopsFor, type PaletteName } from "@/lib/metrics";
 import { loadFlags } from "@/lib/paths";
+import { SECTIONS } from "@/lib/sections";
 import { QUESTIONS, type EraState, type Question } from "@/lib/questions";
 import { useSeries } from "@/lib/useSeries";
 import { BottomBar, FIRST_YEAR, LAST_YEAR } from "./BottomBar";
@@ -64,6 +65,18 @@ export function Atlas() {
       setCountries(c);
       setStates(s);
       setEras(erasOf(QUESTIONS[0], c));
+      // A link can open a place and a section, such as ?place=CHE&section=markets&market=currency
+      const link = new URLSearchParams(location.search);
+      const linked = [...c, ...s].find((x) => x.iso3 === link.get("place")?.toUpperCase());
+      if (linked) {
+        const id = link.get("section"), market = link.get("market");
+        if (market && ["stocks", "currency", "bonds", "commodities"].includes(market)) window.MacroExtras?.topic(market);
+        setSection(SECTIONS.some((x) => x.id === id) ? id! : "economics");
+        setPlace(linked);
+        setPinned(true);
+        if (linked.kind === "state") setKind("state");
+        setTarget({ place: linked });
+      }
     }, (e: Error) => setNotice(e.message));
   }, []);
 
@@ -212,11 +225,11 @@ export function Atlas() {
       </div>
 
       <div className={`absolute top-1/2 right-3 z-10 flex -translate-y-1/2 flex-col gap-2.5 max-md:translate-y-0 ${place || drawer ? "max-md:top-18" : "max-md:top-61"}`}>
-        <div className="glass overflow-hidden rounded-lg max-md:hidden">
+        <div className="glass overflow-hidden rounded-lg">
           <button type="button" className={tool} onClick={() => globe.current?.zoom(0.6)} aria-label="Zoom in"><Icon name="plus" className="size-[18px]" /></button>
           <button type="button" className={`${tool} border-t border-line`} onClick={() => globe.current?.zoom(1.6)} aria-label="Zoom out"><Icon name="minus" className="size-[18px]" /></button>
         </div>
-        <div className="glass overflow-hidden rounded-lg">
+        <div className="map-tools glass overflow-hidden rounded-lg">
           <button type="button" className={`${tool} border-b border-line ${layer === "political" ? "text-signal" : ""}`} onClick={() => { setPlaying(false); setLayer(layer === "political" ? "earth" : "political"); }} aria-pressed={layer === "political"} aria-label="Political map" title="Political map"><Icon name="map" className="size-[18px]" /></button>
           <button type="button" className={tool} onClick={() => globe.current?.home()} aria-label="Show the whole globe"><Icon name="target" className="size-[18px]" /></button>
           <button type="button" className={`${tool} border-t border-line`} onClick={() => setDay(!day)} aria-pressed={day} aria-label={day ? "Switch to night" : "Switch to day"}><Icon name={day ? "moon" : "sun"} className="size-[18px]" /></button>

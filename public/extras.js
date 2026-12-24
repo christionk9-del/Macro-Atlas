@@ -159,6 +159,32 @@
     return box;
   }
 
+  // ---------- TradingView ----------
+  // TradingView's own embeddable chart. Index symbols are often blocked in embeds, so most
+  // countries show their US-listed fund. The claude.ai demo blocks other sites' scripts, so there
+  // a button opens the same place on the full site.
+  const FULL_SITE = "https://macro-atlas-zeta.vercel.app";
+  const canEmbed = !!window.MACRO_FILES;
+  const TV_INDEX = { BRA: "BMFBOVESPA:IBOV" };
+  const TV_COM = { wti: "TVC:USOIL", brent: "TVC:UKOIL", gas: "CAPITALCOM:NATURALGAS", gold: "TVC:GOLD", silver: "TVC:SILVER" };
+  function tvChart(box, symbol, iso) {
+    if (box.dataset.symbol === (symbol ?? "")) return;
+    box.dataset.symbol = symbol ?? "";
+    if (!symbol) return box.replaceChildren();
+    if (!canEmbed) return box.replaceChildren(h("a", { class: "mx-btn mx-full", target: "_blank", rel: "noreferrer",
+      href: `${FULL_SITE}/?place=${iso}&section=markets&market=${topic}` }, "See the TradingView chart on the full site \u2197"));
+    const page = tv(symbol.replace(":", "-"));
+    const script = h("script", { src: "https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js", async: true });
+    script.textContent = JSON.stringify({
+      symbol, autosize: true, interval: "D", theme: "dark", style: "1", locale: "en",
+      allow_symbol_change: true, hide_side_toolbar: true, support_host: "https://www.tradingview.com",
+    });
+    script.onerror = () => box.replaceChildren(h("p", { class: "mx-note" }, "The TradingView chart did not load. ", link("Open it on TradingView", page)));
+    box.replaceChildren(
+      h("div", { class: "mx-tv tradingview-widget-container" }, h("div", { class: "tradingview-widget-container__widget" }), script),
+      h("p", { class: "mx-src" }, link(`${symbol} chart by TradingView`, page)));
+  }
+
   // ---------- Markets ----------
   const home = (place) => (place.kind === "state" ? "USA" : place.iso3);
   const tv = (sym) => `https://www.tradingview.com/symbols/${sym}/`;
@@ -166,21 +192,40 @@
   let topic = "stocks", wanted = null; // wanted: a commodity to open first, once
 
   function markets(root, place, life) {
-    const iso = home(place), body = h("div", { "aria-live": "polite" });
+    const iso = home(place), body = h("div", { "aria-live": "polite" }), tvBox = h("div");
+    root.classList.add("mx-markets");
     const pick = h("div", { class: "mx-tabs", role: "group", "aria-label": "Market" }, TOPICS.map(([id, label]) =>
       h("button", { type: "button", "data-id": id, onclick: () => { topic = id; show(); } }, label)));
-    root.append(pick, place.kind === "state" ? h("p", { class: "mx-note" }, "Markets are national, so these are for the United States.") : "", body);
+    root.append(pick, place.kind === "state" ? h("p", { class: "mx-note" }, "Markets are national, so these are for the United States.") : "", tvBox, body);
+    // Bring the chart to the top of the panel. The panel is still opening and loading at first,
+    // so try a few times, and stop as soon as the reader scrolls or taps.
+    const scroller = root.closest(".overflow-y-auto"), head = root.closest(".fold")?.previousElementSibling;
+    if (scroller && head) {
+      const stop = new AbortController();
+      for (const e of ["wheel", "touchstart", "pointerdown", "keydown"]) scroller.addEventListener(e, () => stop.abort(), { signal: stop.signal, passive: true });
+      for (const ms of [300, 700, 1300]) setTimeout(() => {
+        if (!life.done && !stop.signal.aborted) scroller.scrollTop += head.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
+        if (ms === 1300) stop.abort();
+      }, ms);
+    }
     let turn = 0;
     const show = () => {
       for (const b of pick.children) b.setAttribute("aria-pressed", String(b.dataset.id === topic));
       const mine = ++turn;
       const put = (...k) => { if (mine === turn && !life.done) body.replaceChildren(...k); };
       body.replaceChildren(h("p", { class: "mx-note" }, "Loading"));
+      if (topic === "stocks") tvChart(tvBox, TV_INDEX[iso] ?? ETF[iso], iso);
+      else if (topic === "bonds") tvChart(tvBox, iso === "USA" ? "FRED:DGS10" : null, iso);
+      else if (topic === "currency") tvChart(tvBox, null);
       if (topic === "stocks") return stocks(iso, put, () => mine === turn && !life.done, show);
       load("markets").then(async (m) => {
-        if (topic === "currency") put(...currency(m, iso));
+        if (topic === "currency") {
+          const code = m.cur[iso];
+          if (mine === turn) tvChart(tvBox, code === "USD" ? "FX:EURUSD" : m.fx[code] ? `FX_IDC:USD${code}` : null, iso);
+          put(...currency(m, iso));
+        }
         else if (topic === "bonds") put(...bonds(m, iso));
-        else put(...commodities(m, await load("economy").catch(() => ({})), iso));
+        else put(...commodities(m, await load("economy").catch(() => ({})), iso, (id) => { if (mine === turn) tvChart(tvBox, TV_COM[id], iso); }));
       }).catch(() => put(h("p", {}, "Market data did not load. "), h("button", { type: "button", class: "mx-btn", onclick: show }, "Try again")));
     };
     show();
@@ -190,7 +235,7 @@
     const sym = ETF[iso];
     if (!sym) return put(h("p", { class: "mx-note" }, "No US-listed fund tracks this country's stock market on its own."));
     const what = h("p", { class: "mx-note" }, iso === "USA" ? "SPY tracks the S&P 500." : `${sym} is a US-listed fund that holds this country's stocks. Its price is in US dollars.`);
-    const page = h("p", { class: "mx-src" }, link(`Open ${sym} on TradingView`, tv(sym)));
+    const page = canEmbed ? "" : h("p", { class: "mx-src" }, link(`Open ${sym} on TradingView`, tv(sym)));
     if (!live) return put(what, goLive(again), page);
     try {
       const [bars, first] = await Promise.all([
@@ -248,12 +293,13 @@
     return out;
   }
 
-  function commodities(m, eco, iso) {
+  function commodities(m, eco, iso, chartFor) {
     const exports = eco[iso]?.trade?.find((x) => x.l === "Top exports")?.t ?? "";
     const own = (id) => COM[id].match.test(exports);
     const ids = Object.keys(COM).sort((a, b) => own(b) - own(a));
     const box = h("div"), list = h("div");
     const open = (id) => {
+      chartFor(id);
       const c = COM[id];
       box.replaceChildren(priced({ title: c.name, points: m.com[id], format: usd, note: `US dollars ${c.unit}`,
         lowIs: (x) => `${signed(x)} over the time shown`, source: src(c.src, m.com[id].at(-1)[0]) }));
