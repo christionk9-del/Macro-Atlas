@@ -21,9 +21,10 @@ const LIVE = {
 } as const;
 type LiveKey = keyof typeof LIVE;
 
-export async function getDemographics(iso3: string): Promise<CountryDemographics | null> {
+/** `live` is false when any World Bank request failed. */
+export async function getDemographics(iso3: string): Promise<{ data: CountryDemographics; live: boolean } | null> {
   if (!Object.hasOwn(FILE, iso3)) return null;
-  if (iso3.startsWith("US-")) return fromFile(FILE, iso3); // The World Bank has no state figures.
+  if (iso3.startsWith("US-")) return { data: fromFile(FILE, iso3), live: true }; // The World Bank has no state figures.
   const record = { ...FILE[iso3] };
 
   const keys = Object.keys(LIVE) as LiveKey[];
@@ -49,5 +50,5 @@ export async function getDemographics(iso3: string): Promise<CountryDemographics
 
   // The World Bank also reports regions, so only places on the map are ranked.
   const populations = peerPopulations(FILE, iso3, live.population);
-  return complete(record, populations);
+  return { data: complete(record, populations), live: series.every((r) => r.status === "fulfilled") };
 }

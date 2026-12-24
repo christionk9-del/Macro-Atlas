@@ -71,7 +71,9 @@
 
   // Live data goes through the viewer's own Webull connection, and only after they ask for it.
   let mcp;
-  let live = store.get("live", false);
+  // Only pages opened inside Claude can reach Webull. The Next.js app sets MACRO_FILES, so there the bridge must be present.
+  const canLive = !window.MACRO_FILES || !!window.claude?.use;
+  let live = canLive && store.get("live", false);
   const connect = () => mcp ??= Promise.race([
     Promise.resolve(window.claude?.use?.("mcp") ?? null),
     new Promise((r) => setTimeout(r, 20000, null)),
@@ -93,7 +95,7 @@
     });
     return Object.fromEntries((Array.isArray(rows) ? rows : rows?.result ?? []).map((q) => [q.symbol, q]));
   };
-  const goLive = (after) => h("button", {
+  const goLive = (after) => !canLive ? "" : h("button", {
     type: "button", class: "mx-btn", onclick: () => { live = true; store.set("live", true); after(); },
   }, "Load live data from Webull");
 
@@ -283,6 +285,7 @@
     root.append(box, more);
     const put = (...k) => { if (!life.done) box.replaceChildren(...k); };
     const show = async () => {
+      if (!canLive) return put(h("p", { class: "mx-note" }, "Live headlines are not available on this site."));
       if (!live) return put(h("p", { class: "mx-note" }, `Market headlines that mention ${place.name}, from the past month.`), goLive(show));
       put(h("p", { class: "mx-note" }, "Loading"));
       try {
@@ -356,7 +359,7 @@
     const box = h("section", { class: "mx-dialog glass", role: "dialog", "aria-modal": "true", "aria-label": "Alerts" },
       h("header", {}, h("h2", {}, "Alerts"), h("button", { type: "button", "aria-label": "Close alerts", onclick: () => box.close() }, "\u00d7")),
       form, list,
-      h("p", { class: "mx-note" }, "Alerts are checked when you open this site and while it stays open. They can't reach your phone when it's closed. Currencies and commodities use the saved daily figures shown in Markets. Funds use live prices and need Webull."));
+      h("p", { class: "mx-note" }, "Alerts are checked when you open this site and while it stays open. They can't reach your phone when it's closed. Currencies and commodities use the saved daily figures shown in Markets." + (canLive ? " Funds use live prices and need Webull." : "")));
     box.close = () => { box.remove(); dialog = null; back?.focus?.(); };
     box.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.stopPropagation(); box.close(); } });
     document.body.append(box);
@@ -383,9 +386,9 @@
     const what = h("select", { id: "alert-what" },
       h("optgroup", { label: "Currencies" }, Object.keys(m.fx).map((c) => [c, names.of(c)]).sort((a, b) => a[1].localeCompare(b[1])).map(([c, n]) => opt("fx:" + c, `${n} (${c})`))),
       h("optgroup", { label: "Commodities" }, Object.entries(COM).map(([k, c]) => opt("com:" + k, c.name))),
-      h("optgroup", { label: "Country stock funds" }, Object.entries(ETF).map(([k, s]) => [title[k] ?? k, s]).sort((a, b) => a[0].localeCompare(b[0])).map(([n, s]) => opt("etf:" + s, `${n} (${s})`))));
+      !canLive ? "" : h("optgroup", { label: "Country stock funds" }, Object.entries(ETF).map(([k, s]) => [title[k] ?? k, s]).sort((a, b) => a[0].localeCompare(b[0])).map(([n, s]) => opt("etf:" + s, `${n} (${s})`))));
     const iso = place && home(place), cur = m.cur[iso];
-    what.value = m.fx[cur] ? "fx:" + cur : iso === "USA" ? "etf:SPY" : "fx:EUR";
+    what.value = m.fx[cur] ? "fx:" + cur : iso === "USA" && canLive ? "etf:SPY" : "fx:EUR";
     const dir = h("select", { id: "alert-dir" }, opt("above", "goes above"), opt("below", "goes below"));
     const target = h("input", { id: "alert-target", type: "text", inputmode: "decimal", autocomplete: "off", required: true });
     const now = h("p", { class: "mx-note", "aria-live": "polite" });
@@ -425,6 +428,7 @@
     },
     alerts: openAlerts,
     topic: (id, item) => { topic = id; wanted = item ?? null; },
+    canLive,
     live: () => live,
     headlines,
   };

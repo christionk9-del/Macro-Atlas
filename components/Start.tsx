@@ -108,7 +108,7 @@ function News({ saved }: { saved: StartFile["news"] }) {
             {items.map((n) => <li key={n.title} className="border-b border-line py-2.5">{title(n, "font-medium")}<span className="block text-xs text-mute">{n.source}, {when(n.at)}</span></li>)}
           </ul>
           <p className="mt-2.5 text-xs text-mute">{live ? "Live through your Webull connection." : `Saved ${when(saved.saved)}. Headlines are our own summaries, linked to the source.`}</p>
-          {!live && <button type="button" onClick={() => void goLive()} disabled={busy} className="mt-2 rounded-lg bg-[#24406b] px-3.5 py-2 text-[13px] font-semibold hover:brightness-125">{busy ? "Loading" : "Load live news from Webull"}</button>}
+          {!live && window.MacroExtras?.canLive && <button type="button" onClick={() => void goLive()} disabled={busy} className="mt-2 rounded-lg bg-[#24406b] px-3.5 py-2 text-[13px] font-semibold hover:brightness-125">{busy ? "Loading" : "Load live news from Webull"}</button>}
           {problem && <p role="status" className="mt-2 text-[13px]">{problem}</p>}
         </div>
       )}

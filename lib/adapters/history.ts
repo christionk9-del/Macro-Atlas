@@ -39,7 +39,8 @@ const wikipedia: SummaryAdapter = {
 // only given to licensees, so the adapter has to be written against the version they send you.
 const summaries: SummaryAdapter[] = [wikipedia];
 
-export async function getHistory(iso3: string): Promise<CountryHistory | null> {
+/** `live` is false when a source that should have answered did not. */
+export async function getHistory(iso3: string): Promise<{ history: CountryHistory; live: boolean } | null> {
   const record = Object.hasOwn(FACTBOOK_RECORDS, iso3) ? FACTBOOK_RECORDS[iso3] : null;
   if (!record) return null;
   const base = fromFile(record);
@@ -47,10 +48,10 @@ export async function getHistory(iso3: string): Promise<CountryHistory | null> {
     if (!adapter.isEnabled()) continue;
     try {
       const { paragraphs, source } = await adapter.getSummary(record);
-      return { ...base, summary: paragraphs, summarySource: source };
+      return { history: { ...base, summary: paragraphs, summarySource: source }, live: true };
     } catch (err) {
       console.error(`[${adapter.name}] ${iso3} failed:`, err);
     }
   }
-  return base; // The Factbook text ships with the app, so there is always an answer.
+  return { history: base, live: false }; // The Factbook text ships with the app, so there is always an answer.
 }

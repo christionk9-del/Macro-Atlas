@@ -2,7 +2,7 @@
 
 An interactive 3D globe for countries and US states. Start from a question or pick a place to see its economy, markets, real estate, crime, demographics and history. Color the map by a measure, play the years, rank places, and compare places or eras.
 
-**Status:** Economics, Markets, News, Real Estate, Crime, Demographics and History work, for 242 countries and territories and for the 50 states and DC. TradingView charts and Google 3D Earth wait for regular hosting.
+**Status:** Economics, Markets, News, Real Estate, Crime, Demographics and History work, for 242 countries and territories and for the 50 states and DC. Google 3D Earth turns on when you add its key. TradingView appears as links; its charts are not built in yet.
 
 ## Run it
 
@@ -24,6 +24,16 @@ Copy `.env.example` to `.env.local`, paste in what you have, then restart `npm r
 | `STATISTA_API_KEY`, `WORLD_POPULATION_REVIEW_API_KEY`, `BRITANNICA_API_KEY` | Not used yet | Paid or licensed access from each company |
 
 **Protect the Google key.** Visitors can see it. In Google Cloud, restrict it to your website addresses and to Map Tiles API only, and set a daily quota.
+
+## Host it on Vercel
+
+Import the repository at vercel.com/new and deploy. Vercel recognizes Next.js, so keep the default build settings. The app works with no keys.
+
+- Add keys under Project Settings, Environment Variables, then redeploy. The Google key is built into the page, so it does nothing until you do.
+- Set `APP_USER_AGENT` before you share the site. It is only sent to Wikipedia by the server.
+- World Bank figures are kept for a day and Wikipedia text for a week. If a source is down, the saved figures are shown and the source is tried again after five minutes.
+- Live Webull prices and headlines work only when the app is opened inside Claude, so a hosted site hides them.
+- Vercel's free Hobby plan is for personal, non-commercial use.
 
 ## Where things are
 
@@ -78,6 +88,6 @@ Rebuild its data with `node scripts/build-housing.mjs`, which reads the files in
 - `lib/questions.ts`: the questions at the top. Each one opens an era comparison (`components/Eras.tsx`) or a side-by-side.
 - `assets/news.json`: the saved headlines, written in our own words with a link to each source. They are labelled "Breaking news" for two days after `saved`, then "Headlines".
 - `node scripts/build-start.mjs`: picks the Trends from the saved market and housing files and writes `public/data/start.json`.
-- `public/extras.js`: Markets, News, Alerts, and live headlines through the viewer's own Webull connection.
+- `public/extras.js`: Markets, News, Alerts, and live headlines through the viewer's own Webull connection when opened inside Claude.
 
 `npm run build:static` recreates the hosted demo in full.
