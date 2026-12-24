@@ -1,8 +1,8 @@
 # Macro Atlas
 
-An interactive 3D globe for countries and US states. Pick a place to see its economy, demographics and history, color the map by a measure, play the years, rank places and compare them.
+An interactive 3D globe for countries and US states. Start from a question or pick a place to see its economy, markets, real estate, crime, demographics and history. Color the map by a measure, play the years, rank places, and compare places or eras.
 
-**Status:** Economics, Demographics and History work for 242 countries and territories, and for the 50 states and DC. Markets (phase 4) is still empty.
+**Status:** Economics, Markets, News, Real Estate, Crime, Demographics and History work, for 242 countries and territories and for the 50 states and DC. TradingView charts and Google 3D Earth wait for regular hosting.
 
 ## Run it
 
