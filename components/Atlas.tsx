@@ -208,7 +208,7 @@ export function Atlas() {
       )}
       {!ready && !notice && <p className="absolute inset-0 grid place-items-center text-sm text-mute">Loading the globe</p>}
 
-      {relief && loading && <p role="status" className={`glass pointer-events-none absolute top-[62%] left-1/2 z-10 -translate-x-1/2 rounded-full px-4 py-2 text-[13px] font-semibold ${place ? "max-md:top-[210px]" : "max-md:top-[330px]"}`}>Loading the ground</p>}
+      {relief && loading && <p role="status" className={`glass pointer-events-none absolute top-[62%] left-1/2 z-10 -translate-x-1/2 rounded-full px-4 py-2 text-[13px] font-semibold ${place ? "max-md:top-[260px]" : "max-md:top-[330px]"}`}>Loading the ground</p>}
 
       {ready && !drawer && <div className={place ? "max-md:hidden" : ""}><Start onAsk={ask} onTrend={follow} trends={!place} /></div>}
 
@@ -219,7 +219,7 @@ export function Atlas() {
           palette={palette} year={year} onYear={(y) => { setPlaying(false); setYear(y); }} playing={playing} onPlay={play} drawer={drawer} />
       </div>
 
-      <div className={`absolute top-1/2 right-3 z-10 flex -translate-y-1/2 flex-col gap-2.5 max-md:translate-y-0 ${place || drawer ? "max-md:top-18" : "max-md:top-61"}`}>
+      <div className={`absolute top-1/2 right-3 z-10 flex -translate-y-1/2 flex-col items-end gap-2.5 max-md:translate-y-0 ${place || drawer ? "max-md:top-18" : "max-md:top-61"}`}>
         <div className="glass overflow-hidden rounded-lg max-md:hidden">
           <button type="button" className={tool} onClick={() => globe.current?.zoom(0.6)} aria-label="Zoom in"><Icon name="plus" className="size-[18px]" /></button>
           <button type="button" className={`${tool} border-t border-line`} onClick={() => globe.current?.zoom(1.6)} aria-label="Zoom out"><Icon name="minus" className="size-[18px]" /></button>
@@ -232,10 +232,13 @@ export function Atlas() {
           <button type="button" className={`${tool} border-t border-line max-md:hidden`} onClick={full} aria-label="Full screen"><Icon name="full" className="size-[18px]" /></button>
         </div>
         {relief && (
-          <div role="group" aria-label="3D camera" className="glass overflow-hidden rounded-lg">
-            <button type="button" className={tool} onClick={() => globe.current?.orbit(30, 0)} aria-label="Turn the view" title="Turn"><Icon name="turn" className="size-[18px]" /></button>
-            <button type="button" className={`${tool} border-t border-line`} onClick={() => globe.current?.orbit(0, 12)} aria-label="Tilt toward the horizon" title="Tilt toward the horizon"><Icon name="up" className="size-[18px]" /></button>
-            <button type="button" className={`${tool} border-t border-line`} onClick={() => globe.current?.orbit(0, -12)} aria-label="Tilt to look down" title="Tilt to look down"><Icon name="down" className="size-[18px]" /></button>
+          // Phones have no other zoom buttons, so here they sit beside the tilt buttons.
+          <div role="group" aria-label="3D camera" className="glass grid grid-cols-2 overflow-hidden rounded-lg md:grid-cols-1">
+            <button type="button" className={`${tool} md:hidden`} onClick={() => globe.current?.zoom(0.6)} aria-label="Zoom in"><Icon name="plus" className="size-[18px]" /></button>
+            <button type="button" className={`${tool} border-l border-line md:hidden`} onClick={() => globe.current?.zoom(1.6)} aria-label="Zoom out"><Icon name="minus" className="size-[18px]" /></button>
+            <button type="button" className={`${tool} max-md:border-t max-md:border-line`} onClick={() => globe.current?.orbit(0, 12)} aria-label="Tilt toward the horizon" title="Tilt toward the horizon"><Icon name="up" className="size-[18px]" /></button>
+            <button type="button" className={`${tool} border-t border-line max-md:border-l`} onClick={() => globe.current?.orbit(0, -12)} aria-label="Tilt to look down" title="Tilt to look down"><Icon name="down" className="size-[18px]" /></button>
+            <button type="button" className={`${tool} border-t border-line max-md:col-span-2 max-md:w-full`} onClick={() => globe.current?.orbit(30, 0)} aria-label="Turn the view" title="Turn"><Icon name="turn" className="size-[18px]" /></button>
           </div>
         )}
       </div>

@@ -88,6 +88,10 @@ export const cityLights = (C: CesiumNS): ImageryLayer => new C.ImageryLayer(rewo
 export function terrain(C: CesiumNS): TerrainProvider {
   const [SIZE, TILE, COARSEST, DEEPEST] = [129, 256, 6, 13]; // more heights from each file means fewer files
   const ctx = scratch(TILE);
+  // Heights belong to the middle of each pixel, but tiles must meet at their edges. So each point is the
+  // mean of the pixels beside it, and an edge carries on the slope: [pixel, next pixel, share of the first].
+  const between = Array.from({ length: SIZE }, (_, i): [number, number, number] =>
+    i === 0 ? [0, 1, 1.5] : i === SIZE - 1 ? [TILE - 1, TILE - 2, 1.5] : [2 * i - 1, 2 * i, 0.5]);
   let asking = 0;
   const provider = new C.CustomHeightmapTerrainProvider({
     width: SIZE, height: SIZE, tilingScheme: new C.WebMercatorTilingScheme(), credit: new C.Credit(HEIGHTS.credit, true),
@@ -109,10 +113,14 @@ export function terrain(C: CesiumNS): TerrainProvider {
     ctx.drawImage(image, 0, 0);
     image.close();
     const { data } = ctx.getImageData(0, 0, TILE, TILE);
-    const at = (i: number) => Math.round((i * (TILE - 1)) / (SIZE - 1));
+    const height = (x: number, y: number) => {
+      const p = (y * TILE + x) * 4;
+      return data[p] * 256 + data[p + 1] + data[p + 2] / 256 - 32768;
+    };
     for (let j = 0; j < SIZE; j++) for (let i = 0; i < SIZE; i++) {
-      const p = (at(j) * TILE + at(i)) * 4;
-      heights[j * SIZE + i] = Math.max(0, data[p] * 256 + data[p + 1] + data[p + 2] / 256 - 32768);
+      const [x0, x1, x] = between[i], [y0, y1, y] = between[j];
+      const [top, bottom] = [height(x0, y0) * x + height(x1, y0) * (1 - x), height(x0, y1) * x + height(x1, y1) * (1 - x)];
+      heights[j * SIZE + i] = Math.max(0, top * y + bottom * (1 - y));
     }
     return heights;
   }

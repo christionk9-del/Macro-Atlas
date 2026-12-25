@@ -189,6 +189,7 @@ export function Globe(props: GlobeProps) {
       let loading = false;
       s.globe.tileLoadProgressEvent.addEventListener((left: number) => {
         const now = latest.current.relief && left > (loading ? 6 : 12);
+        if (latest.current.relief && left <= 6) s.globe.preloadAncestors = true; // ready for zooming out
         if (now !== loading) latest.current.onLoading(loading = now);
       });
       latest.current.onReady();
@@ -286,6 +287,7 @@ async function visit({ C, viewer }: Scene, place: Country | null) {
   const slant = (r: number) => new C.HeadingPitchRange(0, C.Math.toRadians(-28), r);
   // Start close by: flying down from space would load the ground at every height on the way.
   viewer.camera.cancelFlight();
+  viewer.scene.globe.preloadAncestors = false;
   viewer.camera.viewBoundingSphere(spot, slant(range * (calm() ? 1 : 1.8)));
   viewer.camera.lookAtTransform(C.Matrix4.IDENTITY);
   if (!calm()) viewer.camera.flyToBoundingSphere(spot, { offset: slant(range), duration: 2 });
@@ -295,7 +297,7 @@ function setRelief(ref: Scene, on: boolean) {
   const s = viewer.scene;
   s.globe.depthTestAgainstTerrain = on;
   s.fog.enabled = on;
-  s.globe.preloadAncestors = !on;
+  s.globe.preloadAncestors = true;
   if (ref.borders) ref.borders.show = !on; // too coarse to help this close
   s.screenSpaceCameraController.enableTilt = on;
   s.screenSpaceCameraController.minimumZoomDistance = on ? CLOSEST_3D : CLOSEST;
