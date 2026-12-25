@@ -167,7 +167,7 @@ export function Info({ palette, onPalette, spin, onSpin, onClose }: { palette: P
           <li>Nothing here is investment advice.</li>
           <li>UN Office on Drugs and Crime: homicide, by way of DataHub. FBI: US and state crime reported to police in 2025.</li>
           <li>Real estate: Bank for International Settlements (house prices by country), Federal Housing Finance Agency (house prices by state), Realtor.com® Economic Research (US listings, through FRED), Eurostat and the Census Bureau (home ownership) and the European Central Bank (mortgage rates).</li>
-          <li>NASA: Earth pictures.</li>
+          <li>Earth pictures: NASA, Copernicus Sentinel-2 by EOX (2016, about 10 m a pixel) and, in the US, aerial photographs from the US Geological Survey. Mountains are from the open Terrain Tiles on AWS. They are not live.</li>
         </ul>
         <label className="flex cursor-pointer items-center justify-between border-t border-line pt-3">Color-blind safe maps
           <input type="checkbox" checked={palette === "colorblind"} onChange={(e) => onPalette(e.target.checked ? "colorblind" : "classic")} className="size-4 accent-signal" /></label>

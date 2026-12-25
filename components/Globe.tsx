@@ -1,15 +1,18 @@
 "use client";
 
 import { useEffect, useImperativeHandle, useRef } from "react";
-import type { Cesium3DTileset, CesiumWidget, GroundPolylinePrimitive, ImageryLayer, ImageryProvider } from "cesium";
+import type { Cartesian3, Cesium3DTileset, CesiumWidget, GroundPolylinePrimitive, ImageryLayer, ImageryProvider, TerrainProvider } from "cesium";
 import { borderLines, countryAt, type Country } from "@/lib/countries";
 import { loadCesium, type CesiumNS } from "@/lib/globe/loadCesium";
+import { cityLights, satellite, terrain, usAerial } from "@/lib/globe/detail";
 import { paintLayer } from "@/lib/globe/paintLayer";
 import { IS_STATIC, paths } from "@/lib/paths";
 
 export interface GlobeHandle {
   zoom: (factor: number) => void;
   home: () => void;
+  /** Turns and tilts the 3D view around the middle of the screen, in degrees. */
+  orbit: (turn: number, tilt: number) => void;
 }
 export interface GlobeProps {
   ref?: React.Ref<GlobeHandle>;
@@ -20,6 +23,8 @@ export interface GlobeProps {
   /** Colors for the current map, or null for plain Earth. */
   colorOf: ((c: Country) => string | null) | null;
   day: boolean;
+  /** Real terrain and a camera that tilts. */
+  relief: boolean;
   selected: Country | null;
   hovered: Country | null;
   /** Changing this object flies to its place. */
@@ -35,6 +40,12 @@ interface Scene {
   C: CesiumNS;
   viewer: CesiumWidget;
   earth: Partial<Record<"night" | "day", ImageryLayer>>;
+  /** Sharp pictures that fade in on the way down. */
+  close: Partial<Record<"ground" | "aerial" | "lights", ImageryLayer>>;
+  /** Close enough that a tint over the selected place would hide the ground. */
+  near: boolean;
+  flat: TerrainProvider;
+  hills: TerrainProvider | null;
   map: ImageryLayer | null;
   borders: ImageryLayer | null;
   mark: ImageryLayer | null;
@@ -46,6 +57,10 @@ const GOOGLE_KEY = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
 const IDLE_MS = 5000;
 const SPIN_RATE = 0.03; // radians per second, about three and a half minutes a turn
 const RADIUS = 6378137;
+const CLOSEST = IS_STATIC ? 2e5 : 2e4; // meters, looking straight down
+const CLOSEST_3D = 400;
+/** Where 3D starts when nothing is picked: the Grand Canyon. */
+const SHOWPIECE: [number, number] = [-112.11, 36.1];
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 export function Globe(props: GlobeProps) {
@@ -61,8 +76,9 @@ export function Globe(props: GlobeProps) {
     zoom(factor) {
       const ref = scene.current;
       if (!ref) return;
+      if (latest.current.relief) return swing(ref, 0, 0, factor);
       const p = ref.viewer.camera.positionCartographic;
-      const height = Math.min(Math.max(p.height * factor, 3e5), 4e7);
+      const height = Math.min(Math.max(p.height * factor, CLOSEST), 4e7);
       ref.viewer.camera.flyTo({ destination: ref.C.Cartesian3.fromRadians(p.longitude, p.latitude, height), duration: calm() ? 0 : 0.45 });
     },
     home() {
@@ -71,6 +87,7 @@ export function Globe(props: GlobeProps) {
       const at = latest.current.selected?.label ?? [-95, 30];
       ref.viewer.camera.flyTo({ destination: ref.C.Cartesian3.fromDegrees(at[0], at[1] * 0.7, homeHeight(ref.viewer)), duration: calm() ? 0 : 1.4 });
     },
+    orbit(turn, tilt) { if (scene.current) swing(scene.current, turn, tilt, 1); },
   }), []);
 
   useEffect(() => {
@@ -92,12 +109,12 @@ export function Globe(props: GlobeProps) {
       s.globe.showGroundAtmosphere = false;
       s.fog.enabled = false;
       const controls = s.screenSpaceCameraController;
-      controls.minimumZoomDistance = 2e5;
+      controls.minimumZoomDistance = CLOSEST;
       controls.maximumZoomDistance = 4e7;
       controls.enableTilt = false;
       viewer.camera.setView({ destination: C.Cartesian3.fromDegrees(-84, 22, homeHeight(viewer)) });
 
-      const ref: Scene = { C, viewer, earth: {}, map: null, borders: null, mark: null, tileset: null, tileLines: null };
+      const ref: Scene = { C, viewer, earth: {}, close: {}, near: false, flat: viewer.terrainProvider, hills: null, map: null, borders: null, mark: null, tileset: null, tileLines: null };
       scene.current = ref;
       showEarth(ref, latest.current);
       paintMap(ref, latest.current);
@@ -120,7 +137,9 @@ export function Globe(props: GlobeProps) {
       let down = false;
       const wake = () => { lastTouch = performance.now(); };
       const pick = (x: number, y: number) => {
-        const hit = viewer.camera.pickEllipsoid(new C.Cartesian2(x, y), s.globe.ellipsoid);
+        const spot = new C.Cartesian2(x, y);
+        const ray = latest.current.relief && s.globe.show ? viewer.camera.getPickRay(spot) : undefined;
+        const hit = (ray && s.globe.pick(ray, s)) ?? viewer.camera.pickEllipsoid(spot, s.globe.ellipsoid);
         if (!hit) return null;
         const g = C.Cartographic.fromCartesian(hit);
         const [lon, lat] = [C.Math.toDegrees(g.longitude), C.Math.toDegrees(g.latitude)];
@@ -151,6 +170,7 @@ export function Globe(props: GlobeProps) {
         const now = performance.now();
         const dt = Math.min((now - prev) / 1000, 0.1);
         prev = now;
+        fadeDetail(ref, latest.current);
         if (!latest.current.spin || down || now - lastTouch < IDLE_MS || viewer.camera.positionCartographic.height < 6e6) return;
         viewer.camera.rotate(C.Cartesian3.UNIT_Z, SPIN_RATE * dt);
       });
@@ -169,8 +189,18 @@ export function Globe(props: GlobeProps) {
     return () => { dead = true; cleanup(); };
   }, []);
 
-  const { colorOf, showStates, day, selected, hovered, target, states } = props;
-  useEffect(() => { if (scene.current) showEarth(scene.current, latest.current); }, [day, colorOf]);
+  const { colorOf, showStates, day, relief, selected, hovered, target, states } = props;
+  useEffect(() => { if (scene.current) showEarth(scene.current, latest.current); }, [day, relief, colorOf]);
+  const tilted = useRef(false);
+  useEffect(() => {
+    const ref = scene.current;
+    if (!ref || tilted.current === relief) return;
+    tilted.current = relief;
+    setRelief(ref, relief);
+    paintMark(ref, latest.current);
+    if (relief) void visit(ref, latest.current.selected);
+    else ref.viewer.camera.flyTo({ destination: above(ref, 2.5e6), duration: calm() ? 0 : 1.5 });
+  }, [relief]);
   useEffect(() => { if (scene.current) paintMap(scene.current, latest.current); }, [colorOf, showStates, states]);
   useEffect(() => { if (scene.current) { paintBorders(scene.current, latest.current); paintMark(scene.current, latest.current); } }, [showStates, states]);
   useEffect(() => { if (scene.current) paintMark(scene.current, latest.current); }, [selected, hovered, colorOf]);
@@ -179,6 +209,7 @@ export function Globe(props: GlobeProps) {
     const ref = scene.current;
     if (!ref || !target) return;
     const { place } = target;
+    if (latest.current.relief) return void visit(ref, place);
     const [w, s, e, n] = place.mainBox;
     const span = Math.max((e - w) * Math.cos((((s + n) / 2) * Math.PI) / 180), n - s);
     const home = homeHeight(ref.viewer);
@@ -215,6 +246,76 @@ function homeHeight(viewer: CesiumWidget) {
   const fovy = (viewer.camera.frustum as { fovy?: number }).fovy ?? 1;
   const half = Math.atan(((free * 0.485) / (h / 2)) * Math.tan((w ? fovy : 1) / 2));
   return RADIUS / Math.sin(half) - RADIUS;
+}
+
+/** The point the camera looks at, or the point below it when it looks at the sky. */
+function focus({ C, viewer }: Scene): Cartesian3 {
+  const { camera, scene: s, canvas } = viewer;
+  const ray = camera.getPickRay(new C.Cartesian2(canvas.clientWidth / 2, canvas.clientHeight / 2));
+  const p = camera.positionCartographic;
+  return (ray && s.globe.show ? s.globe.pick(ray, s) : undefined) ?? (ray && camera.pickEllipsoid(new C.Cartesian2(canvas.clientWidth / 2, canvas.clientHeight / 2)))
+    ?? C.Cartesian3.fromRadians(p.longitude, p.latitude, 0);
+}
+function above(ref: Scene, height: number) {
+  const g = ref.C.Cartographic.fromCartesian(focus(ref));
+  return ref.C.Cartesian3.fromRadians(g.longitude, g.latitude, height);
+}
+/** Moves the camera around what it looks at, and nearer or farther by `factor`. */
+function swing(ref: Scene, turn: number, tilt: number, factor: number) {
+  const { C, viewer: { camera } } = ref;
+  camera.cancelFlight();
+  const at = focus(ref);
+  const range = Math.min(Math.max(C.Cartesian3.distance(camera.positionWC, at) * factor, CLOSEST_3D * 2), 2e7);
+  const pitch = Math.min(Math.max(camera.pitch + C.Math.toRadians(tilt), -Math.PI / 2 + 0.01), C.Math.toRadians(-10));
+  camera.lookAt(at, new C.HeadingPitchRange(camera.heading + C.Math.toRadians(turn), pitch, range));
+  camera.lookAtTransform(C.Matrix4.IDENTITY);
+}
+/** Flies down to a place's capital at a slant. */
+async function visit({ C, viewer }: Scene, place: Country | null) {
+  const found = place ? (await loadCapitals())[place.iso3] ?? place.label : SHOWPIECE;
+  if (viewer.isDestroyed()) return;
+  viewer.camera.flyToBoundingSphere(new C.BoundingSphere(C.Cartesian3.fromDegrees(found[0], found[1], place ? 0 : 1500), 1), {
+    offset: new C.HeadingPitchRange(0, C.Math.toRadians(-28), place ? 28000 : 16000), duration: calm() ? 0 : 3,
+  });
+}
+function setRelief(ref: Scene, on: boolean) {
+  const { C, viewer } = ref;
+  const s = viewer.scene;
+  s.globe.depthTestAgainstTerrain = on;
+  s.fog.enabled = on;
+  s.screenSpaceCameraController.enableTilt = on;
+  s.screenSpaceCameraController.minimumZoomDistance = on ? CLOSEST_3D : CLOSEST;
+  if (on) s.skyAtmosphere ??= new C.SkyAtmosphere();
+  if (s.skyAtmosphere) s.skyAtmosphere.show = on;
+  viewer.terrainProvider = on ? ref.hills ??= terrain(C) : ref.flat;
+}
+/** From far away the regraded Earth pictures look best. Closer in, sharp tiles take over from them. */
+function fadeDetail(ref: Scene, props: GlobeProps) {
+  if (IS_STATIC) return;
+  const { day, relief, states } = props;
+  const { C, viewer, close } = ref;
+  const { height } = viewer.camera.positionCartographic;
+  const near = height < 2.5e6;
+  if (near !== ref.near) { ref.near = near; paintMark(ref, props); }
+  const alpha = relief ? 1 : Math.min(1, Math.max(0, (9e6 - height) / 4e6));
+  if (alpha > 0 && !close.ground) {
+    close.ground = satellite(C);
+    close.aerial = usAerial(C, states);
+    close.lights = cityLights(C);
+    // Just above the Earth pictures, below map colors and borders.
+    [close.lights, close.aerial, close.ground].forEach((layer) => viewer.imageryLayers.add(layer, 0));
+    for (const k of ["night", "day"] as const) if (ref.earth[k]) viewer.imageryLayers.lowerToBottom(ref.earth[k]);
+  }
+  for (const k of ["ground", "aerial", "lights"] as const) {
+    const layer = close[k];
+    if (!layer) continue;
+    layer.show = alpha > 0 && (k !== "lights" || !day);
+    // Lights are 500 m a pixel, so they dim as the streets below come into view.
+    layer.alpha = k === "lights" ? alpha * Math.min(1, Math.max(0.3, height / 1.2e6)) : alpha;
+    if (k === "lights") continue;
+    layer.brightness = day ? 1.15 : 0.7;
+    layer.saturation = day ? 1.1 : 0.45;
+  }
 }
 
 function showEarth(ref: Scene, { day, colorOf, onNotice }: GlobeProps) {
@@ -268,16 +369,20 @@ function paintBorders(ref: Scene, { countries, states, showStates }: GlobeProps)
   const places = showStates ? [...countries, ...states] : countries;
   swap(ref, "borders", paintLayer(ref.C, places, (c) => ({ stroke: c.kind === "state" ? "rgba(150,195,255,0.45)" : "rgba(140,180,240,0.32)", width: 0.9 })), 250);
 }
-function paintMark(ref: Scene, { selected, hovered, colorOf }: GlobeProps) {
+function paintMark(ref: Scene, { selected, hovered, colorOf, relief }: GlobeProps) {
+  if (relief) return swap(ref, "mark", null, 0); // a tint would hide the ground
   const places = [...new Set([selected, hovered].filter((c) => c !== null))];
   const next = places.length ? paintLayer(ref.C, places, (c) => c === selected
-    ? { fill: colorOf ? undefined : "rgba(62,126,246,0.42)", stroke: colorOf ? "#ffffff" : "#a9d3ff", width: 1.5, glow: "#3f90ff" }
-    : { fill: colorOf ? "rgba(255,255,255,0.12)" : "rgba(90,150,255,0.24)", stroke: "rgba(170,210,255,0.9)", width: 1.3 }) : null;
+    ? { fill: colorOf || ref.near ? undefined : "rgba(62,126,246,0.42)", stroke: colorOf ? "#ffffff" : "#a9d3ff", width: 1.5, glow: "#3f90ff" }
+    : { fill: colorOf ? "rgba(255,255,255,0.12)" : ref.near ? "rgba(90,150,255,0.1)" : "rgba(90,150,255,0.24)", stroke: "rgba(170,210,255,0.9)", width: 1.3 }) : null;
   swap(ref, "mark", next, 180);
 }
 
-let capitals: Record<string, [number, number]> | null = null;
-function placeOverlay({ C, viewer }: Scene, { selected, hovered }: GlobeProps, halo: HTMLElement | null, pin: HTMLElement | null, star: HTMLElement | null) {
+type Spots = Record<string, [number, number]>;
+let capitals: Spots | null = null;
+let asking: Promise<Spots> | null = null;
+const loadCapitals = () => asking ??= fetch(paths.capitals).then((r) => r.json() as Promise<Spots>).then((d) => (capitals = d), () => { asking = null; return {} as Spots; });
+function placeOverlay({ C, viewer }: Scene, { selected, hovered, relief }: GlobeProps, halo: HTMLElement | null, pin: HTMLElement | null, star: HTMLElement | null) {
   const s = viewer.scene;
   const { camera } = viewer;
   const distance = C.Cartesian3.magnitude(camera.positionWC);
@@ -287,7 +392,7 @@ function placeOverlay({ C, viewer }: Scene, { selected, hovered }: GlobeProps, h
     const fovy = (camera.frustum as { fovy?: number }).fovy ?? 1;
     const r = (Math.tan(Math.asin(Math.min(1, RADIUS / distance))) / Math.tan(fovy / 2)) * (h / 2);
     const fits = center && Number.isFinite(r) && r < Math.max(w, h) * 1.4;
-    halo.style.opacity = fits ? String(Math.min(1, Math.max(0, 1.9 - r / (Math.min(w, h) * 0.62)))) : "0";
+    halo.style.opacity = fits && !relief ? String(Math.min(1, Math.max(0, 1.9 - r / (Math.min(w, h) * 0.62)))) : "0";
     if (fits) {
       halo.style.width = halo.style.height = `${r * 2}px`;
       halo.style.transform = `translate(${center.x - r}px, ${center.y - r}px)`;
@@ -295,23 +400,20 @@ function placeOverlay({ C, viewer }: Scene, { selected, hovered }: GlobeProps, h
   }
   /** Where a spot is on screen, or null when it is round the back. */
   const onScreen = ([lon, lat]: [number, number]) => {
-    const at = C.Cartesian3.fromDegrees(lon, lat);
+    const at = C.Cartesian3.fromDegrees(lon, lat, relief ? s.globe.getHeight(C.Cartographic.fromDegrees(lon, lat)) ?? 0 : 0);
     const up = C.Cartesian3.normalize(at, new C.Cartesian3());
     const away = C.Cartesian3.normalize(C.Cartesian3.subtract(camera.positionWC, at, new C.Cartesian3()), new C.Cartesian3());
     return C.Cartesian3.dot(up, away) > 0.08 ? s.cartesianToCanvasCoordinates(at) ?? null : null;
   };
-  const place = hovered ?? selected;
+  const place = relief ? null : hovered ?? selected;
   const p = place && onScreen(place.label);
   if (pin) {
     if (p) pin.style.transform = `translate(${p.x}px, ${p.y}px)`;
     pin.style.opacity = p ? "1" : "0";
   }
   if (star) {
-    if (!capitals) {
-      capitals = {};
-      fetch(paths.capitals).then((r) => r.json()).then((d) => { capitals = d; s.requestRender(); }, () => {});
-    }
-    const spot = selected?.capital ? capitals[selected.iso3] : undefined;
+    if (!capitals) void loadCapitals();
+    const spot = selected?.capital ? capitals?.[selected.iso3] : undefined;
     const q = spot ? onScreen(spot) : null;
     star.style.opacity = q ? "1" : "0";
     if (q) star.style.transform = `translate(${q.x}px, ${q.y}px)`;

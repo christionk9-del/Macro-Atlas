@@ -20,7 +20,7 @@ function linesOf(c: Country) {
 export function paintLayer(C: CesiumNS, places: Country[], paint: (c: Country) => Paint | null, alpha = 1): ImageryLayer {
   const tilingScheme = new C.GeographicTilingScheme();
   const provider = {
-    rectangle: tilingScheme.rectangle, tilingScheme, tileWidth: SIZE, tileHeight: SIZE, minimumLevel: 0, maximumLevel: 9,
+    rectangle: tilingScheme.rectangle, tilingScheme, tileWidth: SIZE, tileHeight: SIZE, minimumLevel: 0, maximumLevel: 13,
     tileDiscardPolicy: undefined, errorEvent: new C.Event(), credit: undefined, proxy: undefined, hasAlphaChannel: true,
     getTileCredits: () => [], pickFeatures: () => undefined,
     requestImage: async (x: number, y: number, level: number) => {

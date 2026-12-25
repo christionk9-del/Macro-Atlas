@@ -59,7 +59,7 @@ input[type="range"].years::-webkit-slider-thumb { appearance: none; width: 14px;
 input[type="range"].years::-moz-range-thumb { width: 10px; height: 10px; border-radius: 50%; background: #ffe2a6; border: 2px solid var(--color-gold); }
 
 /* Imagery credits are a license condition: keep them visible. */
-.cesium-widget-credits { inset: 168px 342px auto auto !important; width: auto; text-align: right; font-family: var(--font-sans); opacity: 0.55; transform-origin: right top; scale: 0.72; }
+.cesium-widget-credits { inset: 168px 396px auto auto !important; width: auto; max-width: 520px; text-align: right; font-family: var(--font-sans); opacity: 0.85; padding: 2px 8px; border-radius: 8px; background: rgb(5 13 19 / 0.6); transform-origin: right top; scale: 0.72; }
 
 @media (max-width: 760px) {
   .globe-frame { width: 100%; transition: transform 300ms ease; }

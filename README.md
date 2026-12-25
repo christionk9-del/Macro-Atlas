@@ -19,7 +19,7 @@ Copy `.env.example` to `.env.local`, paste in what you have, then restart `npm r
 
 | Key | Needed for | How to get it |
 | --- | --- | --- |
-| `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` | Google 3D Earth in the day view | At console.cloud.google.com, create a project, turn on billing, enable **Map Tiles API**, then create an API key under Credentials |
+| `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` | Google 3D cities in the 3D and day views | At console.cloud.google.com, create a project, turn on billing, enable **Map Tiles API**, then create an API key under Credentials |
 | `APP_USER_AGENT` | Going live | Wikimedia asks every app to identify itself, for example `MacroAtlas/1.0 (you@example.com)` |
 | `STATISTA_API_KEY`, `WORLD_POPULATION_REVIEW_API_KEY`, `BRITANNICA_API_KEY` | Not used yet | Paid or licensed access from each company |
 
@@ -63,7 +63,20 @@ Run these in order. `build-states` must follow the two before it, and `build-eco
 - **Cities.** The CIA lists only the biggest urban areas, so shorter lists are filled from GeoNames (CC BY 4.0), which usually counts the city alone.
 - **Borders** are Natural Earth 1:50m, which shows who controls an area in practice.
 - A map uses the chosen year or up to three years before it. Anything older is left gray.
-- Keep the Cesium and Google credits on the screen. Their terms require them.
+- Keep the Cesium, Google and imagery credits on the screen. Their terms require them.
+
+## Close-up and 3D views
+
+`lib/globe/detail.ts` holds the sources. None needs a key, and visitors' browsers load the tiles directly.
+
+| What | Source | Terms |
+|---|---|---|
+| Satellite, world, about 10 m a pixel | Sentinel-2 cloudless 2016 by EOX | CC BY 4.0. Later years are non-commercial, so do not switch without checking. Ask EOX before heavy commercial use of their server |
+| Aerial photographs, US, about 1 m a pixel | USGS The National Map | Public domain |
+| Night lights, 500 m a pixel | NASA GIBS, 2016 | Open, with credit |
+| Mountains | Terrain Tiles on AWS | Open, with credit |
+
+The **3D** button uses these with real terrain. With `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` set, 3D and the day view use Google's 3D cities instead.
 
 ## Real Estate
 

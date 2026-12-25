@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { loadCountries, loadStates, type Country, type Kind } from "@/lib/countries";
 import { bandColors, bandOf, metricById, metricsFor, NO_DATA, pointAt, stopsFor, type PaletteName } from "@/lib/metrics";
-import { loadFlags } from "@/lib/paths";
+import { IS_STATIC, loadFlags } from "@/lib/paths";
 import { QUESTIONS, type EraState, type Question } from "@/lib/questions";
 import { useSeries } from "@/lib/useSeries";
 import { BottomBar, FIRST_YEAR, LAST_YEAR } from "./BottomBar";
@@ -41,6 +41,7 @@ export function Atlas() {
   const [kind, setKind] = useState<Kind>("country");
   const [palette, setPalette] = useState<PaletteName>("classic");
   const [day, setDay] = useState(false);
+  const [three, setThree] = useState(false);
   const [spin, setSpin] = useState(true);
   const [year, setYear] = useState(LAST_YEAR);
   const [playing, setPlaying] = useState(false);
@@ -66,6 +67,10 @@ export function Atlas() {
       setEras(erasOf(QUESTIONS[0], c));
     }, (e: Error) => setNotice(e.message));
   }, []);
+
+  // Choosing a map goes back to the flat view: 3D is for looking at the ground itself.
+  const relief = three && layer === "earth";
+  useEffect(() => { if (layer !== "earth") setThree(false); }, [layer]);
 
   const metric = metricById(layer) ?? null;
   const series = useSeries(metric?.id ?? null);
@@ -196,8 +201,8 @@ export function Atlas() {
     <main className="relative h-dvh w-screen overflow-hidden" data-sheet={place !== null || question !== null} data-ask={drawer === "compare" && !place}>
       <Stars />
       {countries && (
-        <Globe ref={globe} countries={countries} states={states} showStates={kind === "state"} colorOf={colorOf} day={day}
-          selected={place} hovered={hovered} target={target} spin={spin && !pinned && !hovered && !drawer}
+        <Globe ref={globe} countries={countries} states={states} showStates={kind === "state"} colorOf={colorOf} day={day || relief} relief={relief}
+          selected={place} hovered={hovered} target={target} spin={spin && !relief && !pinned && !hovered && !drawer}
           onHover={onHover} onSelect={(c) => choose(c)} onReady={() => setReady(true)} onNotice={setNotice} />
       )}
       {!ready && !notice && <p className="absolute inset-0 grid place-items-center text-sm text-mute">Loading the globe</p>}
@@ -219,9 +224,17 @@ export function Atlas() {
         <div className="glass overflow-hidden rounded-lg">
           <button type="button" className={`${tool} border-b border-line ${layer === "political" ? "text-signal" : ""}`} onClick={() => { setPlaying(false); setLayer(layer === "political" ? "earth" : "political"); }} aria-pressed={layer === "political"} aria-label="Political map" title="Political map"><Icon name="map" className="size-[18px]" /></button>
           <button type="button" className={tool} onClick={() => globe.current?.home()} aria-label="Show the whole globe"><Icon name="target" className="size-[18px]" /></button>
-          <button type="button" className={`${tool} border-t border-line`} onClick={() => setDay(!day)} aria-pressed={day} aria-label={day ? "Switch to night" : "Switch to day"}><Icon name={day ? "moon" : "sun"} className="size-[18px]" /></button>
+          {!IS_STATIC && <button type="button" className={`${tool} border-t border-line ${relief ? "text-signal" : ""}`} onClick={() => { setPlaying(false); setLayer("earth"); setThree(!relief); }} aria-pressed={relief} aria-label="3D view" title="3D view"><span className="text-[13px] font-bold">3D</span></button>}
+          {!relief && <button type="button" className={`${tool} border-t border-line`} onClick={() => setDay(!day)} aria-pressed={day} aria-label={day ? "Switch to night" : "Switch to day"}><Icon name={day ? "moon" : "sun"} className="size-[18px]" /></button>}
           <button type="button" className={`${tool} border-t border-line max-md:hidden`} onClick={full} aria-label="Full screen"><Icon name="full" className="size-[18px]" /></button>
         </div>
+        {relief && (
+          <div role="group" aria-label="3D camera" className="glass overflow-hidden rounded-lg">
+            <button type="button" className={tool} onClick={() => globe.current?.orbit(30, 0)} aria-label="Turn the view" title="Turn"><Icon name="turn" className="size-[18px]" /></button>
+            <button type="button" className={`${tool} border-t border-line`} onClick={() => globe.current?.orbit(0, 12)} aria-label="Tilt toward the horizon" title="Tilt toward the horizon"><Icon name="up" className="size-[18px]" /></button>
+            <button type="button" className={`${tool} border-t border-line`} onClick={() => globe.current?.orbit(0, -12)} aria-label="Tilt to look down" title="Tilt to look down"><Icon name="down" className="size-[18px]" /></button>
+          </div>
+        )}
       </div>
 
       {place && (
