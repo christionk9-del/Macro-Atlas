@@ -19,7 +19,8 @@ export async function getSeries(metric: Metric): Promise<Series> {
     try {
       const live = await adapter.getSeries({ ...metric, indicator: metric.indicator });
       // US states come from the saved file. Places the live source lacks keep their saved figures.
-      return { ...live, state: saved.state, values: { ...saved.values, ...live.values } };
+      const ids = Object.keys(saved.values).filter((id) => !id.startsWith("US-") && !live.values[id]);
+      return { ...live, state: saved.state, filled: { ids, source: saved.country }, values: { ...saved.values, ...live.values } };
     } catch (err) {
       console.error(`[${adapter.name}] ${metric.id} failed:`, err);
     }

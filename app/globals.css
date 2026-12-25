@@ -12,7 +12,9 @@
   --color-line: rgb(140 170 220 / 0.17);
 }
 
-html, body { height: 100%; background: var(--color-abyss); color: var(--color-ink); overflow: hidden; }
+html, body { height: 100%; background: var(--color-abyss); color: var(--color-ink); }
+/* The globe fills the window. The written pages scroll. */
+html:has(.globe-page), body:has(.globe-page) { overflow: hidden; }
 button, select, summary { cursor: pointer; }
 select option { background: #0c1220; color: #eef3fb; }
 :focus-visible { outline: 2px solid var(--color-signal); outline-offset: 2px; }

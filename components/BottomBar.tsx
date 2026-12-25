@@ -3,6 +3,7 @@
 import type { Series } from "@/lib/adapters/types";
 import type { Kind } from "@/lib/countries";
 import { bandColors, formatStop, metricsFor, NO_DATA, stopsFor, type Metric, type PaletteName } from "@/lib/metrics";
+import { IS_STATIC } from "@/lib/paths";
 import { Icon } from "./icons";
 
 export const FIRST_YEAR = 1990;
@@ -32,6 +33,7 @@ export function BottomBar({ layer, onLayer, kind, onKind, metric, series, palett
             <button key={k} type="button" aria-pressed={kind === k} onClick={() => onKind(k)} className="rounded-md px-3 py-1.5 text-mute hover:text-ink aria-pressed:bg-[#24406b] aria-pressed:text-ink">{label}</button>
           ))}
         </div>
+        {!metric && !IS_STATIC && <a href={kind === "state" ? "/us" : "/countries"} className="glass pointer-events-auto rounded-lg px-3 py-2 text-xs font-medium text-mute hover:text-ink">{kind === "state" ? "All states" : "All countries"}</a>}
         {metric && <Legend metric={metric} kind={kind} series={series} palette={palette} year={year} />}
       </div>
       <div className="@container w-full max-w-150">

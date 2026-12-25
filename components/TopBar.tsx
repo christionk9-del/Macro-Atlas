@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Country } from "@/lib/countries";
 import { Flag } from "./CountryPanel";
+import { IS_STATIC } from "@/lib/paths";
 import { Icon } from "./icons";
 
 export type Drawer = "rankings" | "compare" | "info" | null;
@@ -78,14 +79,15 @@ export function TopBar({ places, onPick, onHome, drawer, onDrawer }: { places: C
   const button = "flex h-9 shrink-0 items-center gap-2 rounded-lg px-2.5 text-sm font-medium hover:bg-white/10 aria-pressed:bg-white/12 md:px-3";
   return (
     <header className="absolute inset-x-0 top-0 z-30 flex h-14 items-center gap-2 border-b border-line bg-abyss/85 px-3 backdrop-blur-md md:gap-4 md:px-4">
-      <h1 className="shrink-0 text-lg font-bold tracking-tight md:w-72 md:text-xl">
+      <div className="shrink-0 text-lg font-bold tracking-tight md:w-72 md:text-xl">
         <button type="button" onClick={onHome} title="Back to the start" className="flex h-9 items-center gap-2.5 rounded-lg">
           <Icon name="globe" className="size-7 text-gold" />
           <span className="max-md:sr-only">Macro<span className="text-gold">Atlas</span></span>
         </button>
-      </h1>
+      </div>
       <div className="mx-auto w-full max-w-88 min-w-0"><PlaceSearch places={places} onPick={onPick} placeholder="Search places" shortcut /></div>
-      <nav className="flex shrink-0 items-center gap-1 md:w-72 md:justify-end md:gap-2" aria-label="Tools">
+      <nav className="flex shrink-0 items-center gap-1 md:w-72 md:justify-end lg:w-84 md:gap-2" aria-label="Tools">
+        {!IS_STATIC && <a href="/countries" className={`${button} max-lg:hidden`}>Browse</a>}
         <button type="button" aria-pressed={drawer === "rankings"} onClick={() => toggle("rankings")} className={button}><Icon name="rankings" className="size-[18px]" /><span className="max-md:sr-only">Rankings</span></button>
         <button type="button" aria-pressed={drawer === "compare"} onClick={() => toggle("compare")} className={`${button} md:border md:border-line`}><Icon name="compare" className="size-[18px]" /><span className="max-md:sr-only">Compare</span></button>
         <button type="button" onClick={() => window.MacroExtras?.alerts()} aria-label="Alerts" title="Alerts" className={`${button} mx-bell text-mute`}><Icon name="bell" className="size-5" /></button>

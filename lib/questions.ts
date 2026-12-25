@@ -1,4 +1,5 @@
 import type { Country } from "./countries";
+import { slugOf } from "./site";
 
 /** One side of an era comparison: a place, and the year its line starts. */
 export interface EraSide { place: Country; start: number }
@@ -19,3 +20,4 @@ export const QUESTIONS: Question[] = [
     eras: { measure: "inflation", span: 20, sides: [["USA", 1965], ["USA", 2013]] } },
   { id: "texas-california", ask: "Texas or California?", note: "The two biggest US state economies, side by side.", places: ["US-TX", "US-CA"], measure: "gdp-per-capita" },
 ];
+export const slugOfQuestion = (q: Question) => slugOf(q.ask);

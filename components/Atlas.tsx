@@ -2,14 +2,16 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { loadCountries, loadStates, type Country, type Kind } from "@/lib/countries";
+import { ERA_COLORS } from "@/lib/eras";
 import { bandColors, bandOf, metricById, metricsFor, NO_DATA, pointAt, stopsFor, type PaletteName } from "@/lib/metrics";
 import { IS_STATIC, loadFlags } from "@/lib/paths";
 import { QUESTIONS, type EraState, type Question } from "@/lib/questions";
+import { slugOf } from "@/lib/site";
 import { useSeries } from "@/lib/useSeries";
+import { readView, writeView } from "@/lib/view";
 import { BottomBar, FIRST_YEAR, LAST_YEAR } from "./BottomBar";
 import { CountryPanel } from "./CountryPanel";
 import { Compare, COLORS, Info, Rankings } from "./Drawers";
-import { ERA_COLORS } from "./Eras";
 import { Globe, type GlobeHandle } from "./Globe";
 import { Icon } from "./icons";
 import { Start, type Trend } from "./Start";
@@ -32,7 +34,8 @@ function around(places: Country[]): Country {
   return { ...places[0], mainBox: box, label: [(box[0] + box[2]) / 2, (box[1] + box[3]) / 2] };
 }
 
-export function Atlas() {
+/** `intro` is shown until the globe is ready, and stays if the globe cannot start. */
+export function Atlas({ intro }: { intro?: React.ReactNode }) {
   const [countries, setCountries] = useState<Country[] | null>(null);
   const [states, setStates] = useState<Country[]>([]);
   const [ready, setReady] = useState(false);
@@ -192,6 +195,33 @@ export function Atlas() {
     choose(c, t.section);
   };
   const goHome = () => { setDrawer(null); setQuestion(null); closePanel(); setPlaying(false); setLayer("earth"); changeKind("country"); globe.current?.home(); };
+
+  // The address bar follows the view, and a shared address opens the same view again.
+  const opened = useRef(false);
+  useEffect(() => {
+    if (IS_STATIC || !ready || !countries || opened.current) return;
+    opened.current = true;
+    const v = readView(location.search);
+    const q = QUESTIONS.find((x) => x.id === v.ask);
+    if (q) return ask(q);
+    if (v.kind === "state") pickKind("state");
+    if (v.map) setLayer(v.map);
+    const found = (v.kind === "state" ? states : countries).find((c) => slugOf(c.name) === v.place)
+      ?? countries.find((c) => slugOf(c.name) === v.place);
+    if (found) choose(found);
+    const compared = v.compare?.flatMap((id) => everywhere.find((p) => p.iso3 === id) ?? []) ?? [];
+    if (v.rank) { setRankBy(v.rank); setDrawer("rankings"); }
+    else if (compared.length) { setChosen(compared); setMode("places"); setDrawer("compare"); setTarget({ place: around(compared) }); }
+  }, [ready, countries]);
+  useEffect(() => {
+    if (IS_STATIC || !opened.current) return;
+    const url = writeView({
+      kind, place: pinned ? place : null, layer, ask: question?.id ?? null, rank: drawer === "rankings" ? rankBy : null,
+      compare: drawer === "compare" && mode === "places" ? chosen.map((c) => c.iso3) : [],
+    });
+    if (url !== location.pathname + location.search) history.replaceState(history.state, "", url);
+  }, [ready, kind, place, pinned, layer, question, drawer, rankBy, mode, chosen]);
+
   const full = () => {
     if (document.fullscreenElement) void document.exitFullscreen();
     else document.documentElement.requestFullscreen?.().catch(() => setNotice("This browser does not allow full screen here."));
@@ -199,14 +229,14 @@ export function Atlas() {
   const tool = "grid size-10 place-items-center text-ink/90 hover:bg-white/10";
 
   return (
-    <main className="relative h-dvh w-screen overflow-hidden" data-sheet={place !== null || question !== null} data-ask={drawer === "compare" && !place}>
+    <main className="globe-page relative h-dvh w-screen overflow-hidden" data-sheet={place !== null || question !== null} data-ask={drawer === "compare" && !place}>
       <Stars />
       {countries && (
         <Globe ref={globe} countries={countries} states={states} showStates={kind === "state"} colorOf={colorOf} day={day || relief} relief={relief}
           selected={place} hovered={hovered} target={target} spin={spin && !relief && !pinned && !hovered && !drawer}
           onHover={onHover} onSelect={(c) => choose(c)} onReady={() => setReady(true)} onLoading={setLoading} onNotice={setNotice} />
       )}
-      {!ready && !notice && <p className="absolute inset-0 grid place-items-center text-sm text-mute">Loading the globe</p>}
+      {!ready && (intro ?? (!notice && <p className="absolute inset-0 grid place-items-center text-sm text-mute">Loading the globe</p>))}
 
       {relief && loading && <p role="status" className={`glass pointer-events-none absolute top-[62%] left-1/2 z-10 -translate-x-1/2 rounded-full px-4 py-2 text-[13px] font-semibold ${place ? "max-md:top-[260px]" : "max-md:top-[330px]"}`}>Loading the ground</p>}
 

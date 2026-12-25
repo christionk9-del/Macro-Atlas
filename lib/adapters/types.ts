@@ -8,6 +8,8 @@ export interface Series {
   country: SourceLink;
   /** Present when the measure also covers US states. */
   state?: SourceLink;
+  /** Places the live source lacks, which keep figures from the saved file and its source. */
+  filled?: { ids: string[]; source: SourceLink };
   /** Year and value, oldest first, keyed by place id. */
   values: Record<string, [number, number][]>;
 }

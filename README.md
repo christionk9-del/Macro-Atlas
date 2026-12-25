@@ -42,6 +42,10 @@ Import the repository at vercel.com/new and deploy. Vercel recognizes Next.js, s
 - `components/Globe.tsx` and `lib/globe/paintLayer.ts`: the globe and what is painted on it.
 - `assets/states/`: official files behind the state figures, and `history.txt`, the state histories.
 
+- `app/country`, `app/us`, `app/rankings`, `app/compare`, `app/questions`: written pages for reading, sharing and search engines. `lib/pages.ts` holds what they share, including the list of compared pairs.
+- `lib/site.ts`: the site's address, used in the sitemap and in every page's canonical link. Change it if the domain changes.
+- `lib/view.ts`: what the globe keeps in the address bar, such as `/?country=france&map=gdp`.
+
 ## Rebuilding the saved data
 
 Run these in order. `build-states` must follow the two before it, and `build-economy` comes last.
@@ -52,6 +56,7 @@ Run these in order. `build-states` must follow the two before it, and `build-eco
     node scripts/build-demographics.mjs factbook.json cities500.json
     node scripts/build-states.mjs cities500.json
     node scripts/build-economy.mjs factbook.json
+    node scripts/build-places.mjs            # names and regions, after any change to the borders files
 
 `npm run build:static` writes the hosted demo, which has no server, to `dist/`.
 

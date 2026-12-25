@@ -4,6 +4,8 @@ import { useState } from "react";
 import type { Country, Kind } from "@/lib/countries";
 import { bandColors, bandOf, formatValue, metricById, metricsFor, pointAt, stopsFor, type PaletteName } from "@/lib/metrics";
 import type { EraState, Question } from "@/lib/questions";
+import { IS_STATIC } from "@/lib/paths";
+import { rankingOf } from "@/lib/site";
 import { useSeries } from "@/lib/useSeries";
 import { Chart } from "./Chart";
 import { Flag } from "./CountryPanel";
@@ -51,6 +53,7 @@ export function Rankings({ peers, kind, metricId, onMetric, year, palette, selec
       <MetricSelect value={metricId} onChange={onMetric} kind={kind} />
       <p className="py-2.5 text-xs text-mute">
         {series === undefined ? "Loading" : rows.length ? `${rows.length} places, ${metric.goodWhen === "low" ? "lowest" : "highest"} first, ${year} or the latest year before it` : `No figures for ${year}. Move the timeline to a later year.`}
+        {!IS_STATIC && <>{rows.length > 0 && "."} <a href={rankingOf(metricId, kind)} className="text-ink underline decoration-white/40 underline-offset-2">Full page</a></>}
       </p>
       <ol>
         {rows.map(({ c, p }, i) => (

@@ -68,6 +68,10 @@ export function pointAt(series: Series | undefined, id: string, year: number): P
   return null;
 }
 
+/** Who published a place's figures. */
+export const sourceOf = (series: Series, id: string) =>
+  id.startsWith("US-") ? series.state : series.filled?.ids.includes(id) ? series.filled.source : series.country;
+
 export function formatValue(value: number, format: Format): string {
   const minus = value < 0 ? "\u2212" : "";
   const a = Math.abs(value);

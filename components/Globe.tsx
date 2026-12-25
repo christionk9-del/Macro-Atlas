@@ -98,6 +98,7 @@ export function Globe(props: GlobeProps) {
     (async () => {
       const C = await loadCesium();
       if (dead || !host.current) return;
+      C.CreditDisplay.cesiumCredit = new C.Credit(`<a href="https://cesium.com/" target="_blank"><img src="${paths.cesium}Assets/Images/ion-credit.png" alt="Cesium ion"></a>`, true);
       const viewer = new C.CesiumWidget(host.current, {
         baseLayer: false, skyBox: false, skyAtmosphere: false,
         contextOptions: { webgl: { alpha: true } }, useBrowserRecommendedResolution: false,

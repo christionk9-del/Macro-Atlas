@@ -1,7 +1,8 @@
 "use client";
 
 import type { Country } from "@/lib/countries";
-import { flagUrl } from "@/lib/paths";
+import { flagUrl, IS_STATIC } from "@/lib/paths";
+import { pageOf } from "@/lib/site";
 import { SECTIONS } from "@/lib/sections";
 import { useEffect, useRef } from "react";
 import { CrimeSection } from "./CrimeSection";
@@ -65,6 +66,7 @@ export function CountryPanel({ country, peers, year, pinned, onPin, onClose, ope
             )}
           </Fold>
         ))}
+        {!IS_STATIC && <a href={pageOf(country)} className="block border-t border-line px-4 py-3 text-sm text-ink/90 hover:bg-white/5 hover:text-ink">Open the full {country.name} page</a>}
       </div>
     </div>
   );

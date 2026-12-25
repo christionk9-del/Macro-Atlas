@@ -3,7 +3,7 @@
 import { useState } from "react";
 import type { EconomyFacts, Fact, Series } from "@/lib/adapters/types";
 import type { Country } from "@/lib/countries";
-import { formatValue, metricById, pointAt, type Metric } from "@/lib/metrics";
+import { formatValue, metricById, pointAt, sourceOf, type Metric } from "@/lib/metrics";
 import { paths } from "@/lib/paths";
 import { getJson, useCountryData } from "@/lib/useCountryData";
 import { useSeries } from "@/lib/useSeries";
@@ -86,7 +86,7 @@ function Headline({ metric, place, peers, year, range }: { metric: Metric; place
   const at = dragged ?? year;
   const point = pointAt(series, place.iso3, at);
   const shown = (series.values[place.iso3] ?? []).filter(([y]) => y <= year && y >= year - range);
-  const source = place.kind === "state" ? series.state : series.country;
+  const source = sourceOf(series, place.iso3);
   const rank = rankOf(series, metric, place, peers, at);
   return (
     <>

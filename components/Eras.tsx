@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import type { Country } from "@/lib/countries";
+import { ERA_COLORS, LEVELS, lineOf, readings, signed, years, type Housing } from "@/lib/eras";
 import { formatValue, metricById, METRICS } from "@/lib/metrics";
 import { paths } from "@/lib/paths";
 import type { EraSide, EraState } from "@/lib/questions";
@@ -12,55 +13,14 @@ import { Flag } from "./CountryPanel";
 import { Icon } from "./icons";
 import { PlaceSearch } from "./TopBar";
 
-type Points = [number, number][];
-interface Housing { countries: Record<string, { real?: Points; nominal?: Points; at?: string }>; states: Record<string, { index: Points; at: string }> }
 const loadHousing = () => getJson(paths.housing) as Promise<Housing>;
 
-export const ERA_COLORS = ["#e9bd62", "#6aaeff"];
 const SPANS = [10, 15, 18, 20, 25, 32, 40];
 const [FIRST, LAST] = [1950, 2025];
-// Sizes and price levels are shown as change since the start. Rates are shown as they are.
-const LEVELS = new Set(["house-real", "house-nominal", "gdp", "gdp-per-capita", "population"]);
 const MEASURES: [string, string][] = [
   ["house-real", "House prices, after inflation"], ["house-nominal", "House prices, before inflation"],
   ...METRICS.filter((m) => !["house-prices", "violent-crime", "property-crime", "gdp-growth", "unemployment", "trade-balance"].includes(m.id)).map((m): [string, string] => [m.id, m.label]),
 ];
-const signed = (v: number) => `${v > 0 ? "+" : ""}${formatValue(v, "percent")}`;
-const years = (n: number) => `${n} year${n === 1 ? "" : "s"}`;
-
-interface Line { label: string; side: EraSide; points: Points; missing: string | null }
-
-/** One side's figures, with the bottom axis counted in years since its start. */
-function lineOf(side: EraSide, all: Points | undefined, level: boolean, span: number, label: string, realState: boolean): Line {
-  const line: Line = { label, side, points: [], missing: null };
-  if (!all?.length) return { ...line, missing: `No data for ${side.place.name}.${realState ? " State house prices are only available before inflation." : ""}` };
-  const first = all.find(([y]) => y === side.start);
-  if (level && !first) return { ...line, missing: `No figure for ${side.place.name} in ${side.start}. Its data runs from ${all[0][0]} to ${all.at(-1)![0]}.` };
-  line.points = all.filter(([y]) => y >= side.start && y <= side.start + span).map(([y, v]) => [y - side.start, level ? (v / first![1] - 1) * 100 : v]);
-  return line.points.length ? line : { ...line, missing: `No figures for ${side.place.name} from ${side.start}.` };
-}
-
-/** Plain sentences worked out from the two lines: the peak, and what came after it at the same distance. */
-function readings(lines: Line[], level: boolean, format: (v: number) => string): string[] {
-  const facts = lines.filter((l) => l.points.length > 1).map((l) => {
-    const peak = l.points.reduce((a, b) => (b[1] > a[1] ? b : a));
-    const last = l.points.at(-1)!;
-    const fell = level ? 1 - (100 + last[1]) / (100 + peak[1]) > 0.02 : last[1] < peak[1];
-    return { l, peak, last, turned: peak[0] > l.points[0][0] && peak[0] < last[0] && fell };
-  });
-  const after = facts.length === 2 && facts.every((f) => f.turned) ? Math.min(...facts.map((f) => f.last[0] - f.peak[0])) : null;
-  return facts.map(({ l, peak, last, turned }) => {
-    const year = (x: number) => l.side.start + x;
-    const place = l.side.place.name;
-    const who = `${place} from ${l.side.start}`;
-    if (!turned) return level ? `${who}: ${format(last[1])} by ${year(last[0])}.` : `${who}: ${format(l.points[0][1])} at the start, ${format(last[1])} by ${year(last[0])}.`;
-    const later = (after != null && l.points.find(([x]) => x === peak[0] + after)) || last;
-    const n = later[0] - peak[0];
-    return level
-      ? `${who}: peaked in ${year(peak[0])}, after ${years(peak[0])}. ${years(n)} later it was ${formatValue((1 - (100 + later[1]) / (100 + peak[1])) * 100, "percent")} lower.`
-      : `${who}: peaked at ${format(peak[1])} in ${year(peak[0])}. ${years(n)} later it was ${format(later[1])}.`;
-  });
-}
 
 export function Eras({ places, value, onChange }: { places: Country[]; value: EraState; onChange: (e: EraState) => void }) {
   const { measure, span, sides } = value;
@@ -88,8 +48,9 @@ export function Eras({ places, value, onChange }: { places: Country[]; value: Er
   const select = "h-9 w-full appearance-none rounded-lg border border-line bg-card px-3 text-sm font-medium";
   const kinds = new Set(sides.map((s) => s.place.kind));
   // House prices are quarterly, so say which quarter a line that runs to the present stops at.
-  const latest = house ? lines.flatMap((l) => {
-    const at = housing.data?.[l.side.place.kind === "state" ? "states" : "countries"][l.side.place.iso3]?.at;
+  const latest = house ? lines.flatMap((l, i) => {
+    const { kind, iso3 } = sides[i].place;
+    const at = housing.data?.[kind === "state" ? "states" : "countries"][iso3]?.at;
     const end = l.points.at(-1);
     return at && end && at.endsWith(String(l.side.start + end[0])) ? [`${l.side.place.name}, ${at}`] : [];
   }).join("; ") : null;
