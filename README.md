@@ -33,6 +33,7 @@ Import the repository at vercel.com/new and deploy. Vercel recognizes Next.js, s
 - Set `APP_USER_AGENT` before you share the site. It is only sent to Wikipedia by the server.
 - World Bank figures are kept for a day and Wikipedia text for a week. If a source is down, the saved figures are shown and the source is tried again after five minutes.
 - Live Webull prices and headlines work only when the app is opened inside Claude, so a hosted site hides them.
+- To count visits, turn on Analytics in the Vercel project. The code for it is already in `app/layout.tsx`, and it sets no cookies.
 - Vercel's free Hobby plan is for personal, non-commercial use.
 
 ## Where things are
