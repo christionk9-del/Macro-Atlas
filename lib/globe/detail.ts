@@ -22,26 +22,37 @@ const HEIGHTS = {
   credit: '<a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank">Terrain Tiles</a>',
 };
 
+/** One canvas, used again and again: phones run out of canvas memory if every tile makes its own. */
+const scratch = (size: number) => {
+  const canvas = Object.assign(document.createElement("canvas"), { width: size, height: size });
+  return canvas.getContext("2d", { willReadFrequently: true })!;
+};
 type Picture = ImageBitmap | HTMLImageElement | HTMLCanvasElement;
 /** Redraws each tile pixel by pixel. Tiles that fail `keep` stay clear, and the server is not asked. */
 function rework(C: CesiumNS, source: { url: string; credit: string }, maximumLevel: number,
   pixel: (d: Uint8ClampedArray, i: number) => void, keep: (x: number, y: number, level: number) => boolean = () => true): ImageryProvider {
   const provider = new C.UrlTemplateImageryProvider({ url: source.url, maximumLevel, credit: new C.Credit(source.credit, true) });
   const ask = provider.requestImage.bind(provider);
-  const canvas = (size: number) => Object.assign(document.createElement("canvas"), { width: size, height: size });
+  const clear = Object.assign(document.createElement("canvas"), { width: 1, height: 1 });
+  const ctx = scratch(256);
   provider.requestImage = (x, y, level, request) => {
-    if (!keep(x, y, level)) return Promise.resolve(canvas(1)) as ReturnType<typeof ask>;
-    return ask(x, y, level, request)?.then((image) => {
+    if (!keep(x, y, level)) return Promise.resolve(clear) as ReturnType<typeof ask>;
+    return ask(x, y, level, request)?.then((image): Picture | Promise<ImageBitmap> => {
       const picture = image as Picture;
-      const out = canvas(picture.width);
-      const ctx = out.getContext("2d", { willReadFrequently: true })!;
-      // Cesium's tiles arrive upside down when they are bitmaps, and are expected back the usual way up.
-      if (picture instanceof ImageBitmap) { ctx.translate(0, out.height); ctx.scale(1, -1); }
+      const size = picture.width;
+      if (ctx.canvas.width !== size) ctx.canvas.width = ctx.canvas.height = size;
+      ctx.clearRect(0, 0, size, size);
       ctx.drawImage(picture, 0, 0);
-      const data = ctx.getImageData(0, 0, out.width, out.height);
+      const data = ctx.getImageData(0, 0, size, size);
       for (let i = 0; i < data.data.length; i += 4) pixel(data.data, i);
-      ctx.putImageData(data, 0, 0);
-      return out;
+      if (!(picture instanceof ImageBitmap)) { // older browsers, where Cesium does not use bitmaps
+        const out = Object.assign(document.createElement("canvas"), { width: size, height: size });
+        out.getContext("2d")!.putImageData(data, 0, 0);
+        return out;
+      }
+      // Cesium's bitmaps are already upside down, as it wants them, so the copy is left that way.
+      picture.close();
+      return createImageBitmap(data, { premultiplyAlpha: "none" });
     }) as ReturnType<typeof ask>;
   };
   return provider;
@@ -75,29 +86,36 @@ export const cityLights = (C: CesiumNS): ImageryLayer => new C.ImageryLayer(rewo
 
 /** Real mountains and valleys at true scale. The sea floor is raised to sea level. */
 export function terrain(C: CesiumNS): TerrainProvider {
-  const [SIZE, TILE, DEEPEST] = [65, 256, 13];
+  const [SIZE, TILE, COARSEST, DEEPEST] = [129, 256, 6, 13]; // more heights from each file means fewer files
+  const ctx = scratch(TILE);
+  let asking = 0;
   const provider = new C.CustomHeightmapTerrainProvider({
     width: SIZE, height: SIZE, tilingScheme: new C.WebMercatorTilingScheme(), credit: new C.Credit(HEIGHTS.credit, true),
-    callback: async (x, y, level) => {
-      const heights = new Float32Array(SIZE * SIZE);
-      const res = await fetch(HEIGHTS.url(x, y, level)).catch(() => null);
-      if (!res?.ok) {
-        if (level === 0) return heights; // with no terrain at all, the ground is flat instead of missing
-        throw new Error("Terrain did not load"); // Cesium stretches the tile above it
-      }
-      const image = await createImageBitmap(await res.blob(), { colorSpaceConversion: "none", premultiplyAlpha: "none" });
-      const ctx = Object.assign(document.createElement("canvas"), { width: TILE, height: TILE }).getContext("2d", { willReadFrequently: true })!;
-      ctx.drawImage(image, 0, 0);
-      image.close();
-      const { data } = ctx.getImageData(0, 0, TILE, TILE);
-      const at = (i: number) => Math.round((i * (TILE - 1)) / (SIZE - 1));
-      for (let j = 0; j < SIZE; j++) for (let i = 0; i < SIZE; i++) {
-        const p = (at(j) * TILE + at(i)) * 4;
-        heights[j * SIZE + i] = Math.max(0, data[p] * 256 + data[p + 1] + data[p + 2] / 256 - 32768);
-      }
-      return heights;
+    // Saying "not now" makes Cesium ask again for what is on screen by then. Without a limit, heights
+    // for places already flown past hold up the pictures on a slow connection.
+    callback: (x, y, level) => {
+      if (asking >= 6) return undefined as unknown as Float32Array;
+      asking++;
+      return read(x, y, level).finally(() => { asking--; });
     },
   });
+  async function read(x: number, y: number, level: number) {
+    const heights = new Float32Array(SIZE * SIZE);
+    // Hills cannot be seen from this far, and skipping them reaches the ground sooner.
+    if (level < COARSEST) return heights;
+    const res = await fetch(HEIGHTS.url(x, y, level));
+    if (!res.ok) throw new Error("Terrain did not load"); // Cesium stretches the tile above it, flat at worst
+    const image = await createImageBitmap(await res.blob(), { colorSpaceConversion: "none", premultiplyAlpha: "none" });
+    ctx.drawImage(image, 0, 0);
+    image.close();
+    const { data } = ctx.getImageData(0, 0, TILE, TILE);
+    const at = (i: number) => Math.round((i * (TILE - 1)) / (SIZE - 1));
+    for (let j = 0; j < SIZE; j++) for (let i = 0; i < SIZE; i++) {
+      const p = (at(j) * TILE + at(i)) * 4;
+      heights[j * SIZE + i] = Math.max(0, data[p] * 256 + data[p + 1] + data[p + 2] / 256 - 32768);
+    }
+    return heights;
+  }
   provider.getTileDataAvailable = (_x, _y, level) => level <= DEEPEST;
   return provider;
 }

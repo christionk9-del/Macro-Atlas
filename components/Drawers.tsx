@@ -162,7 +162,7 @@ export function Info({ palette, onPalette, spin, onSpin, onClose }: { palette: P
           <li><a className={link} href="https://www.naturalearthdata.com" target="_blank" rel="noreferrer">Natural Earth</a>: borders, which show who controls an area in practice.</li>
           <li>US states: Bureau of Economic Analysis (GDP), Census Bureau (people, income, work, language) and Bureau of Labor Statistics (unemployment). State histories were written for this app, so check them against the linked articles.</li>
           <li><a className={link} href="https://github.com/fawazahmed0/exchange-api" target="_blank" rel="noreferrer">Open exchange rates</a>: currencies, gold and silver. Oil and gas prices are from the US Energy Information Administration. These are saved copies, and each shows its date.</li>
-          {window.MACRO_FILES && <li><a className={link} href="https://www.tradingview.com" target="_blank" rel="noreferrer">TradingView</a>: country stock fund charts, loaded from its site when you open Markets. Prices may be delayed.</li>}
+          {window.MACRO_FILES && <li><a className={link} href="https://www.tradingview.com" target="_blank" rel="noreferrer">TradingView</a>: charts of stock funds, currencies, bond yields and commodities, loaded from its site when you open Markets. Prices may be delayed. Bond yields are from the Federal Reserve and the OECD.</li>}
           {window.MacroExtras?.canLive && <li>Webull: country stock funds and headlines, loaded live through your own connection.</li>}
           <li>Nothing here is investment advice.</li>
           <li>UN Office on Drugs and Crime: homicide, by way of DataHub. FBI: US and state crime reported to police in 2025.</li>

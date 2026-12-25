@@ -22,12 +22,17 @@
     PRT: "PT", TUR: "TR", ZAF: "ZA", JPN: "JP", CHN: "CN", TWN: "TW", KOR: "KR", IND: "IN", IDN: "ID", MYS: "MY",
     SGP: "SG", THA: "TH", AUS: "AU", NZL: "NZ",
   };
+  // Yields TradingView lets other sites show: official series from the Federal Reserve's FRED. Its live ones are blocked.
+  const FRED = {
+    USA: "DGS10", AUS: "AU", CAN: "CA", CHE: "CH", DEU: "DE", ESP: "ES", FRA: "FR", GBR: "GB", GRC: "GR", ITA: "IT", JPN: "JP", NOR: "NO",
+  };
+  const NO_FX = ["BTN", "IMP", "JEP", "KGS", "SSP", "ZWG"]; // not on TradingView
   const COM = {
-    wti: { name: "Crude oil (WTI)", unit: "a barrel", src: "eia", match: /petroleum|crude oil/i },
-    brent: { name: "Crude oil (Brent)", unit: "a barrel", src: "eia", match: /petroleum|crude oil/i },
-    gas: { name: "Natural gas (Henry Hub)", unit: "per million BTU", src: "eia", match: /natural gas/i },
-    gold: { name: "Gold", unit: "an ounce", src: "fx", match: /\bgold\b/i },
-    silver: { name: "Silver", unit: "an ounce", src: "fx", match: /\bsilver\b/i },
+    wti: { tv: "TVC:USOIL", name: "Crude oil (WTI)", unit: "a barrel", src: "eia", match: /petroleum|crude oil/i },
+    brent: { tv: "TVC:UKOIL", name: "Crude oil (Brent)", unit: "a barrel", src: "eia", match: /petroleum|crude oil/i },
+    gas: { tv: "OANDA:NATGASUSD", name: "Natural gas (Henry Hub)", unit: "per million BTU", src: "eia", match: /natural gas/i },
+    gold: { tv: "OANDA:XAUUSD", name: "Gold", unit: "an ounce", src: "fx", match: /\bgold\b/i },
+    silver: { tv: "OANDA:XAGUSD", name: "Silver", unit: "an ounce", src: "fx", match: /\bsilver\b/i },
   };
   const SRC = {
     fx: ["Open exchange rates (fawazahmed0)", "https://github.com/fawazahmed0/exchange-api"],
@@ -169,17 +174,18 @@
   const tv = (sym) => `https://www.tradingview.com/symbols/${sym}/`;
   // TradingView's own embed, loaded only when someone opens a market. The demo inside Claude blocks outside scripts.
   const embeds = !!window.MACRO_FILES;
-  function tradingView(symbol, name) {
+  function tradingView(symbol, name, { range = "12M", instead } = {}) {
     const box = h("div", { class: "tradingview-widget-container", role: "group", "aria-label": `TradingView chart of ${name}` },
       h("div", { class: "tradingview-widget-container__widget" }));
     const js = h("script", { src: "https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js", async: true });
     js.textContent = JSON.stringify({
-      autosize: true, symbol, interval: "D", range: "12M", timezone: "exchange", theme: "dark", style: "3", locale: "en",
+      autosize: true, symbol, interval: "D", range, timezone: "exchange", theme: "dark", style: "3", locale: "en",
       hide_side_toolbar: true, hide_top_toolbar: true, hide_volume: true, withdateranges: true, allow_symbol_change: false, save_image: false, calendar: false, support_host: "https://www.tradingview.com",
     });
-    js.onerror = () => box.replaceWith(h("p", { class: "mx-note" }, "The TradingView chart did not load. An ad blocker may be stopping it."));
+    js.onerror = () => frame.replaceWith(h("p", { class: "mx-note" }, "The TradingView chart did not load. An ad blocker may be stopping it."), instead?.() ?? "");
     box.append(js);
-    return h("div", { class: "mx-tv" }, box); // the embed resizes its own container, so the height is set outside it
+    const frame = h("div", { class: "mx-tv" }, box); // the embed resizes its own container, so the height is set outside it
+    return frame;
   }
   const TOPICS = [["stocks", "Stocks"], ["currency", "Currency"], ["bonds", "Bonds"], ["commodities", "Commodities"]];
   let topic = "stocks", wanted = null; // wanted: a commodity to open first, once
@@ -245,25 +251,39 @@
     const code = m.cur[iso];
     if (code === "USD") {
       const list = ["EUR", "JPY", "GBP", "CNY", "CAD", "MXN"].filter((c) => m.fx[c]);
-      return [h("p", { class: "mx-note" }, iso === "USA" ? "What one US dollar buys:" : "This place uses the US dollar. What one dollar buys:"),
+      return [embeds ? tradingView("FX_IDC:USDEUR", "one US dollar in euros") : "",
+        h("p", { class: "mx-note" }, iso === "USA" ? "What one US dollar buys:" : "This place uses the US dollar. What one dollar buys:"),
         h("dl", {}, list.map((c) => h("div", { class: "mx-row" }, h("dt", {}, c), h("dd", {}, num(m.fx[c].at(-1)))))),
         src("fx", m.asOf)];
     }
     if (!code || !m.fx[code]) return [h("p", { class: "mx-note" }, "No reliable exchange rate for this currency.")];
-    return [priced({
+    const saved = () => priced({
       title: `1 US dollar in ${code}`, points: zip(m, code), format: num,
       lowIs: (x) => Math.abs(x) < 0.5 ? "Little changed against the dollar" : `The dollar buys ${Math.abs(x).toFixed(1)}% ${x > 0 ? "more" : "less"}, so ${code} is ${x > 0 ? "weaker" : "stronger"}`,
       source: src("fx", m.asOf),
-    })];
+    });
+    if (!embeds || NO_FX.includes(code)) return [saved()];
+    return [tradingView(`FX_IDC:USD${code}`, `one US dollar in ${code}`, { instead: saved }),
+      h("p", { class: "mx-note" }, `What one US dollar costs in ${code}. When the line rises, ${code} is getting weaker.`),
+      h("p", { class: "mx-src" }, "TradingView")];
   }
   const src = (id, date) => h("span", { class: "mx-src" }, link(...SRC[id]), date ? `, saved ${day(date)}` : "");
 
   function bonds(m, iso) {
-    const out = [], cc = YIELD[iso];
+    const out = [], cc = YIELD[iso], own = embeds && FRED[iso];
+    const us = () => priced({ title: "US 10-year yield", points: m.us10y, format: (x) => x.toFixed(2) + "%", ranges: false, source: src("us10") });
+    const yields = (id, instead) => {
+      const code = id === "USA" ? FRED.USA : `IRLTLT01${FRED[id]}M156N`;
+      return [tradingView(`FRED:${code}`, "the 10-year government bond yield", { range: "60M", instead }),
+        h("p", { class: "mx-note" }, `10-year government bond yield, in percent. ${id === "USA" ? "Daily." : "A monthly average, published some weeks later."}`),
+        h("p", { class: "mx-src" }, link(id === "USA" ? "Federal Reserve, through FRED" : "OECD, through FRED", `https://fred.stlouisfed.org/series/${code}`), ", on TradingView")];
+    };
+    const live = cc && iso !== "USA" ? h("p", { class: "mx-src" }, link("See the live yield on TradingView", tv(`TVC-${cc}10Y`))) : "";
+    if (own) return [...yields(iso, iso === "USA" ? us : undefined), live];
     if (iso !== "USA") out.push(h("p", {}, cc ? "This country's 10-year yield isn't available from a free source here." : "No 10-year yield found for this country."),
-      cc ? h("p", { class: "mx-src" }, link("See the live yield on TradingView", tv(`TVC-${cc}10Y`))) : "",
+      live,
       h("p", { class: "mx-note" }, "For comparison, the United States:"));
-    out.push(priced({ title: "US 10-year yield", points: m.us10y, format: (x) => x.toFixed(2) + "%", ranges: false, source: src("us10") }));
+    out.push(...(embeds ? yields("USA", us) : [us()]));
     return out;
   }
 
@@ -274,10 +294,14 @@
     const box = h("div"), list = h("div");
     const open = (id) => {
       const c = COM[id];
-      box.replaceChildren(priced({ title: c.name, points: m.com[id], format: usd, note: `US dollars ${c.unit}`,
-        lowIs: (x) => `${signed(x)} over the time shown`, source: src(c.src, m.com[id].at(-1)[0]) }));
+      const saved = () => priced({ title: c.name, points: m.com[id], format: usd, note: `US dollars ${c.unit}`,
+        lowIs: (x) => `${signed(x)} over the time shown`, source: src(c.src, m.com[id].at(-1)[0]) });
+      const last = m.com[id].at(-1);
+      box.replaceChildren(...(embeds ? [tradingView(c.tv, c.name, { instead: saved }),
+        h("p", { class: "mx-note" }, `${c.name}, US dollars ${c.unit}. TradingView shows a trading price, so it can differ from the saved figure of ${usd(last[1])}.`),
+        h("p", { class: "mx-src" }, "TradingView. Saved figure: ", src(c.src, last[0]))] : [saved()]));
       list.replaceChildren(...ids.filter((x) => x !== id).map((x) => h("button", { type: "button", class: "mx-row", onclick: () => open(x) },
-        h("span", {}, COM[x].name, own(x) ? h("small", {}, "A top export here") : ""), h("b", {}, usd(m.com[x].at(-1)[1])))));
+        h("span", {}, COM[x].name, h("small", {}, `${own(x) ? "A top export here. " : ""}Saved ${day(m.com[x].at(-1)[0])}`)), h("b", {}, usd(m.com[x].at(-1)[1])))));
     };
     open(COM[wanted] ? wanted : ids[0]);
     wanted = null;
@@ -378,7 +402,7 @@
     const box = h("section", { class: "mx-dialog glass", role: "dialog", "aria-modal": "true", "aria-label": "Alerts" },
       h("header", {}, h("h2", {}, "Alerts"), h("button", { type: "button", "aria-label": "Close alerts", onclick: () => box.close() }, "\u00d7")),
       form, list,
-      h("p", { class: "mx-note" }, "Alerts are checked when you open this site and while it stays open. They can't reach your phone when it's closed. Currencies and commodities use the saved daily figures shown in Markets." + (canLive ? " Funds use live prices and need Webull." : "")));
+      h("p", { class: "mx-note" }, "Alerts are checked when you open this site and while it stays open. They can't reach your phone when it's closed. Currencies and commodities use saved daily figures, not the live charts." + (canLive ? " Funds use live prices and need Webull." : "")));
     box.close = () => { box.remove(); dialog = null; back?.focus?.(); };
     box.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.stopPropagation(); box.close(); } });
     document.body.append(box);

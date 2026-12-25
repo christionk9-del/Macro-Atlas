@@ -33,6 +33,8 @@ export interface GlobeProps {
   onHover: (c: Country | null) => void;
   onSelect: (c: Country) => void;
   onReady: () => void;
+  /** The 3D view is still fetching much of its ground. */
+  onLoading: (on: boolean) => void;
   onNotice: (message: string) => void;
 }
 
@@ -184,6 +186,11 @@ export function Globe(props: GlobeProps) {
         scene.current = null;
         viewer.destroy();
       };
+      let loading = false;
+      s.globe.tileLoadProgressEvent.addEventListener((left: number) => {
+        const now = latest.current.relief && left > (loading ? 6 : 12);
+        if (now !== loading) latest.current.onLoading(loading = now);
+      });
       latest.current.onReady();
     })().catch((err: Error) => { if (!dead) latest.current.onNotice(err.message); });
     return () => { dead = true; cleanup(); };
@@ -274,15 +281,22 @@ function swing(ref: Scene, turn: number, tilt: number, factor: number) {
 async function visit({ C, viewer }: Scene, place: Country | null) {
   const found = place ? (await loadCapitals())[place.iso3] ?? place.label : SHOWPIECE;
   if (viewer.isDestroyed()) return;
-  viewer.camera.flyToBoundingSphere(new C.BoundingSphere(C.Cartesian3.fromDegrees(found[0], found[1], place ? 0 : 1500), 1), {
-    offset: new C.HeadingPitchRange(0, C.Math.toRadians(-28), place ? 28000 : 16000), duration: calm() ? 0 : 3,
-  });
+  const range = place ? 28000 : 16000;
+  const spot = new C.BoundingSphere(C.Cartesian3.fromDegrees(found[0], found[1], place ? 0 : 1500), 1);
+  const slant = (r: number) => new C.HeadingPitchRange(0, C.Math.toRadians(-28), r);
+  // Start close by: flying down from space would load the ground at every height on the way.
+  viewer.camera.cancelFlight();
+  viewer.camera.viewBoundingSphere(spot, slant(range * (calm() ? 1 : 1.8)));
+  viewer.camera.lookAtTransform(C.Matrix4.IDENTITY);
+  if (!calm()) viewer.camera.flyToBoundingSphere(spot, { offset: slant(range), duration: 2 });
 }
 function setRelief(ref: Scene, on: boolean) {
   const { C, viewer } = ref;
   const s = viewer.scene;
   s.globe.depthTestAgainstTerrain = on;
   s.fog.enabled = on;
+  s.globe.preloadAncestors = !on;
+  if (ref.borders) ref.borders.show = !on; // too coarse to help this close
   s.screenSpaceCameraController.enableTilt = on;
   s.screenSpaceCameraController.minimumZoomDistance = on ? CLOSEST_3D : CLOSEST;
   if (on) s.skyAtmosphere ??= new C.SkyAtmosphere();
@@ -365,9 +379,10 @@ function paintMap(ref: Scene, { colorOf, countries, states, showStates }: GlobeP
   const places = showStates ? [...countries, ...states] : countries;
   swap(ref, "map", colorOf && paintLayer(ref.C, places, (c) => { const fill = colorOf(c); return fill ? { fill } : null; }, 0.82), 350);
 }
-function paintBorders(ref: Scene, { countries, states, showStates }: GlobeProps) {
+function paintBorders(ref: Scene, { countries, states, showStates, relief }: GlobeProps) {
   const places = showStates ? [...countries, ...states] : countries;
   swap(ref, "borders", paintLayer(ref.C, places, (c) => ({ stroke: c.kind === "state" ? "rgba(150,195,255,0.45)" : "rgba(140,180,240,0.32)", width: 0.9 })), 250);
+  if (ref.borders) ref.borders.show = !relief;
 }
 function paintMark(ref: Scene, { selected, hovered, colorOf, relief }: GlobeProps) {
   if (relief) return swap(ref, "mark", null, 0); // a tint would hide the ground

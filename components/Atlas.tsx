@@ -42,6 +42,7 @@ export function Atlas() {
   const [palette, setPalette] = useState<PaletteName>("classic");
   const [day, setDay] = useState(false);
   const [three, setThree] = useState(false);
+  const [loading, setLoading] = useState(false);
   const [spin, setSpin] = useState(true);
   const [year, setYear] = useState(LAST_YEAR);
   const [playing, setPlaying] = useState(false);
@@ -203,9 +204,11 @@ export function Atlas() {
       {countries && (
         <Globe ref={globe} countries={countries} states={states} showStates={kind === "state"} colorOf={colorOf} day={day || relief} relief={relief}
           selected={place} hovered={hovered} target={target} spin={spin && !relief && !pinned && !hovered && !drawer}
-          onHover={onHover} onSelect={(c) => choose(c)} onReady={() => setReady(true)} onNotice={setNotice} />
+          onHover={onHover} onSelect={(c) => choose(c)} onReady={() => setReady(true)} onLoading={setLoading} onNotice={setNotice} />
       )}
       {!ready && !notice && <p className="absolute inset-0 grid place-items-center text-sm text-mute">Loading the globe</p>}
+
+      {relief && loading && <p role="status" className={`glass pointer-events-none absolute top-[62%] left-1/2 z-10 -translate-x-1/2 rounded-full px-4 py-2 text-[13px] font-semibold ${place ? "max-md:top-[210px]" : "max-md:top-[330px]"}`}>Loading the ground</p>}
 
       {ready && !drawer && <div className={place ? "max-md:hidden" : ""}><Start onAsk={ask} onTrend={follow} trends={!place} /></div>}
 

@@ -26,15 +26,16 @@ export function paintLayer(C: CesiumNS, places: Country[], paint: (c: Country) =
     requestImage: async (x: number, y: number, level: number) => {
       const r = tilingScheme.tileXYToRectangle(x, y, level);
       const [w, s, e, n] = [r.west, r.south, r.east, r.north].map(C.Math.toDegrees);
-      const canvas = document.createElement("canvas");
-      canvas.width = canvas.height = SIZE;
-      const ctx = canvas.getContext("2d")!;
       const k = SIZE / (e - w);
       const pad = 14 / k; // room for a neighbor tile's line and glow
+      const near = (b: number[]) => b[0] <= e + pad && b[2] >= w - pad && b[1] <= n + pad && b[3] >= s - pad;
+      const canvas = document.createElement("canvas");
+      if (!places.some((c) => c.boxes.some(near))) { canvas.width = canvas.height = 1; return canvas; } // open sea
+      canvas.width = canvas.height = SIZE;
+      const ctx = canvas.getContext("2d")!;
       const trace = (line: Position[]) => line.forEach(([lon, lat], i) => ctx[i ? "lineTo" : "moveTo"]((lon - w) * k, (n - lat) * k));
       ctx.lineJoin = "round";
       for (const c of places) {
-        const near = (b: number[]) => b[0] <= e + pad && b[2] >= w - pad && b[1] <= n + pad && b[3] >= s - pad;
         if (!c.boxes.some(near)) continue;
         const p = paint(c);
         if (!p) continue;
