@@ -16,6 +16,7 @@ const config: NextConfig = {
   async redirects() {
     return [
       ...Object.entries(ALIASES).map(([from, to]) => ({ source: `/country/${from}`, destination: `/country/${to}`, permanent: true })),
+      { source: "/country/antarctica", destination: "/countries", permanent: true }, // no longer on the map
       { source: "/country", destination: "/countries", permanent: true },
       { source: "/us/washington-dc", destination: "/us/district-of-columbia", permanent: true },
     ];

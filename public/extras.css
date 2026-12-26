@@ -52,3 +52,4 @@ button.mx-row:hover{color:var(--color-signal)}
 .pin.near b{display:none}
 .mx-tv{height:380px;margin:8px 0;border-radius:8px;overflow:hidden}
 .mx-tv>div,.mx-tv iframe{height:100%!important;width:100%!important}
+@media(max-width:767px){.mx-chart{height:240px}}

@@ -7,7 +7,6 @@
 {"iso3":"AND","iso2":"ad","name":"Andorra","region":"Southern Europe","capital":"Andorra la Vella","kind":"country"},
 {"iso3":"AGO","iso2":"ao","name":"Angola","region":"Middle Africa","capital":"Luanda","kind":"country"},
 {"iso3":"AIA","iso2":"ai","name":"Anguilla","region":"Caribbean","capital":"The Valley","kind":"country"},
-{"iso3":"ATA","iso2":"aq","name":"Antarctica","region":"Antarctica","kind":"country"},
 {"iso3":"ATG","iso2":"ag","name":"Antigua and Barbuda","region":"Caribbean","capital":"Saint John's","kind":"country"},
 {"iso3":"ARG","iso2":"ar","name":"Argentina","region":"South America","capital":"Buenos Aires","kind":"country"},
 {"iso3":"ARM","iso2":"am","name":"Armenia","region":"Western Asia","capital":"Yerevan","kind":"country"},

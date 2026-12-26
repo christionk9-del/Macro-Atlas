@@ -185,7 +185,7 @@
     });
     js.onerror = () => frame.replaceWith(h("p", { class: "mx-note" }, "The TradingView chart did not load. An ad blocker may be stopping it."), instead?.() ?? "");
     box.append(js);
-    const frame = h("div", { class: "mx-tv" }, box); // the embed resizes its own container, so the height is set outside it
+    const frame = h("div", { class: widget === "advanced-chart" ? "mx-tv mx-chart" : "mx-tv" }, box); // the embed resizes its own container, so the height is set outside it
     return frame;
   }
   // Currency codes by country, from the market file. It loads once the page is up.

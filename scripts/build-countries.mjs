@@ -25,7 +25,8 @@ const ring = (r) => {
   return out;
 };
 
-const features = fc.features.map(({ properties: p, geometry: g }) => {
+// Antarctica has no economy to show, so it stays off the map.
+const features = fc.features.filter((f) => f.properties.ADM0_A3 !== "ATA").map(({ properties: p, geometry: g }) => {
   const polys = g.type === "Polygon" ? [g.coordinates] : g.coordinates;
   const iso3 = ISO3[p.ADM0_A3] ?? (p.ISO_A3_EH !== "-99" ? p.ISO_A3_EH : p.ADM0_A3);
   const iso2 = ISO2[p.ADM0_A3] ?? (p.ISO_A2_EH !== "-99" ? p.ISO_A2_EH.toLowerCase() : null);

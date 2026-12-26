@@ -80,5 +80,5 @@ export function CountryPanel({ country, peers, year, pinned, onPin, onClose, onT
 function ExtrasPart({ place, part }: { place: Country; part: string }) {
   const host = useRef<HTMLDivElement>(null);
   useEffect(() => window.MacroExtras?.mount(host.current, place, part), [place, part]);
-  return <>{part === "markets" && <TrendBox place={place} />}<div ref={host} /></>;
+  return <><div ref={host} />{part === "markets" && <TrendBox place={place} />}</>;
 }

@@ -17,7 +17,7 @@ export function TrendBox({ place }: { place: Country }) {
   if (!data) return null;
   const market = marketOf(iso);
   return (
-    <div className="border-b border-line px-4 pt-3 pb-3 text-[13.5px]">
+    <div className="border-t border-line px-4 pt-3 pb-3 text-[13.5px]">
       <h4 className="mb-1 font-semibold">Bull or bear, cheap or expensive</h4>
       <Row kind="stocks" label="Stocks" trend={data.stocks[iso]} symbol={market.fund?.symbol} name={market.fund?.ticker} />
       {market.code && <Row kind="currencies" label={`Currency (${market.code})`} trend={data.currencies[iso]} symbol={market.pair ?? undefined} name={`${market.code} in dollars`} />}

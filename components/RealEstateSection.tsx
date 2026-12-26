@@ -96,19 +96,15 @@ export function RealEstateSection({ place }: { place: Country }) {
   return (
     <div className={box}>
       <h4 className={head}>Homes for sale</h4>
-      {place.iso3 === "ATA" ? <p className="text-mute">No data. Antarctica has no housing market.</p> : (
-        <>
-          <a href={realtorLink(place)} target="_blank" rel="noreferrer" style={{ minHeight: 44, background: "#24406b" }}
-            className="flex items-center justify-between gap-3 rounded-lg px-3 py-2.5 font-semibold hover:brightness-125">
-            <span>{place.name}: see homes on Realtor.com</span><span aria-hidden="true">↗</span>
-          </a>
-          {!state && place.iso3 !== "USA" && (
-            <p className="mt-2 text-xs text-mute">
-              Realtor.com does not have listings in every country. If the page is empty, try{" "}
-              <a href="https://www.realtor.com/international/" target="_blank" rel="noreferrer" className="underline decoration-white/30 underline-offset-2 hover:text-ink">all countries</a>.
-            </p>
-          )}
-        </>
+      <a href={realtorLink(place)} target="_blank" rel="noreferrer" style={{ minHeight: 44, background: "#24406b" }}
+        className="flex items-center justify-between gap-3 rounded-lg px-3 py-2.5 font-semibold hover:brightness-125">
+        <span>{place.name}: see homes on Realtor.com</span><span aria-hidden="true">↗</span>
+      </a>
+      {!state && place.iso3 !== "USA" && (
+        <p className="mt-2 text-xs text-mute">
+          Realtor.com does not have listings in every country. If the page is empty, try{" "}
+          <a href="https://www.realtor.com/international/" target="_blank" rel="noreferrer" className="underline decoration-white/30 underline-offset-2 hover:text-ink">all countries</a>.
+        </p>
       )}
       {list && data && (
         <div style={{ marginTop: 12 }}>
@@ -121,7 +117,7 @@ export function RealEstateSection({ place }: { place: Country }) {
         </div>
       )}
 
-      {place.iso3 !== "ATA" && <HomeCosts place={place} />}
+      <HomeCosts place={place} />
 
       {failed ? (
         <p className={block} style={gap}>Housing figures did not load. <button type="button" onClick={retry} className="underline">Try again</button></p>
