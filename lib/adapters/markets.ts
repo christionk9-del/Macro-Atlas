@@ -18,8 +18,10 @@ const iso = (t: number) => new Date(t).toISOString().slice(0, 10);
 async function attempt<T>(what: string, job: () => Promise<T>): Promise<T | null> {
   try { return await job(); } catch (err) { console.error(`[markets] ${what} failed:`, err instanceof Error ? err.message : err); return null; }
 }
+// FRED drops requests that do not name their app.
+const AGENT = "economy-globe/1.0";
 async function get(url: string, cache: RequestInit): Promise<Response> {
-  const res = await fetch(url, { ...cache, signal: AbortSignal.timeout(12_000) });
+  const res = await fetch(url, { ...cache, headers: { "User-Agent": AGENT }, signal: AbortSignal.timeout(12_000) });
   if (!res.ok) throw new Error(`${new URL(url).host} answered ${res.status}`);
   return res;
 }
