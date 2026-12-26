@@ -4,8 +4,10 @@ import { useState } from "react";
 import type { Country } from "@/lib/countries";
 import { formatValue } from "@/lib/metrics";
 import { paths } from "@/lib/paths";
-import { getJson, useCountryData } from "@/lib/useCountryData";
+import { getJson } from "@/lib/getJson";
+import { useCountryData } from "@/lib/useCountryData";
 import { Chart } from "./Chart";
+import { Scores } from "./Scores";
 
 type Points = [number, number][];
 interface CrimeFile {
@@ -78,12 +80,13 @@ export function CrimeSection({ place }: { place: Country }) {
           );
         })}
         <Source id="fbi" note=", Crime in the United States 2025. Counts only crimes reported to police. Rank includes DC." />
+        <div className="mt-3"><Scores place={place} /></div>
       </div>
     );
   }
 
   const c = data.countries[place.iso3];
-  if (!c) return <p className={`${box} text-mute`}>No data. The UN has no homicide figure for this place.</p>;
+  if (!c) return <div className={box}><p className="mb-3 text-mute">Homicide rate: No data. The UN has no figure for this place.</p><Scores place={place} /></div>;
   const last = c.p.at(-1)!;
   const recent = Object.values(data.countries).map((x) => x.p.at(-1)!).filter(([y]) => y >= 2020);
   const row = "flex justify-between gap-3 border-t border-line py-2.5";
@@ -99,6 +102,7 @@ export function CrimeSection({ place }: { place: Country }) {
           <RateChart title="Property crime, reported" name="Property crime" points={data.us.property} source="fbi" note=", based on police agencies that reported" />
         </div>
       )}
+      <Scores place={place} />
       <p className="border-t border-line pt-2.5 text-xs text-mute">{place.iso3 === "USA" ? "Pick a state to see its violent and property crime." : "Only homicide is shown, because countries define and record other crimes too differently to compare."}</p>
     </div>
   );

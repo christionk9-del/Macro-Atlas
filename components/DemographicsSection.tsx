@@ -6,7 +6,8 @@ import {
   type Ages, type City, type CountryDemographics, type DemographicsFile, type Figure, type Groups, type SourceId,
 } from "@/lib/demographics";
 import { IS_STATIC, paths } from "@/lib/paths";
-import { getJson, useCountryData } from "@/lib/useCountryData";
+import { getJson } from "@/lib/getJson";
+import { useCountryData } from "@/lib/useCountryData";
 import { Chart } from "./Chart";
 import { More } from "./HistorySection";
 

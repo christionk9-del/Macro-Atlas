@@ -6,7 +6,7 @@ import { Flag } from "./CountryPanel";
 import { IS_STATIC } from "@/lib/paths";
 import { Icon } from "./icons";
 
-export type Drawer = "rankings" | "compare" | "info" | null;
+export type Drawer = "rankings" | "compare" | "info" | "trade" | "agents" | null;
 const plain = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
 export function searchPlaces(places: Country[], text: string, limit = 7): Country[] {
@@ -74,7 +74,7 @@ export function PlaceSearch({ places, onPick, placeholder, shortcut = false }: {
   );
 }
 
-export function TopBar({ places, onPick, onHome, drawer, onDrawer }: { places: Country[]; onHome: () => void; onPick: (c: Country) => void; drawer: Drawer; onDrawer: (d: Drawer) => void }) {
+export function TopBar({ places, onPick, onHome, drawer, onDrawer, agents }: { /** Whether the assistants are switched on. */ agents: boolean; places: Country[]; onHome: () => void; onPick: (c: Country) => void; drawer: Drawer; onDrawer: (d: Drawer) => void }) {
   const toggle = (d: Exclude<Drawer, null>) => onDrawer(drawer === d ? null : d);
   const button = "flex h-9 shrink-0 items-center gap-2 rounded-lg px-2.5 text-sm font-medium hover:bg-white/10 aria-pressed:bg-white/12 md:px-3";
   return (
@@ -86,10 +86,12 @@ export function TopBar({ places, onPick, onHome, drawer, onDrawer }: { places: C
         </button>
       </div>
       <div className="mx-auto w-full max-w-88 min-w-0"><PlaceSearch places={places} onPick={onPick} placeholder="Search places" shortcut /></div>
-      <nav className="flex shrink-0 items-center gap-1 md:w-72 md:justify-end lg:w-84 md:gap-2" aria-label="Tools">
+      <nav className="flex shrink-0 items-center gap-1 md:justify-end md:gap-2" aria-label="Tools">
         {!IS_STATIC && <a href="/countries" className={`${button} max-lg:hidden`}>Browse</a>}
         <button type="button" aria-pressed={drawer === "rankings"} onClick={() => toggle("rankings")} className={button}><Icon name="rankings" className="size-[18px]" /><span className="max-md:sr-only">Rankings</span></button>
         <button type="button" aria-pressed={drawer === "compare"} onClick={() => toggle("compare")} className={`${button} md:border md:border-line`}><Icon name="compare" className="size-[18px]" /><span className="max-md:sr-only">Compare</span></button>
+        <button type="button" aria-pressed={drawer === "trade"} onClick={() => toggle("trade")} className={`${button} max-md:hidden`}><Icon name="trade" className="size-[18px]" /><span className="max-lg:sr-only">Trade</span></button>
+        {agents && <button type="button" aria-pressed={drawer === "agents"} onClick={() => toggle("agents")} className={`${button} max-md:hidden`}><Icon name="chat" className="size-[18px]" /><span className="max-lg:sr-only">Ask</span></button>}
         <button type="button" onClick={() => window.MacroExtras?.alerts()} aria-label="Alerts" title="Alerts" className={`${button} mx-bell text-mute`}><Icon name="bell" className="size-5" /></button>
         <button type="button" aria-pressed={drawer === "info"} onClick={() => toggle("info")} aria-label="About the data" className={`${button} text-mute`}><Icon name="info" className="size-5" /></button>
       </nav>

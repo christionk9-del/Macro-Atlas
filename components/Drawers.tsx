@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import type { Country, Kind } from "@/lib/countries";
-import { bandColors, bandOf, formatValue, metricById, metricsFor, pointAt, stopsFor, type PaletteName } from "@/lib/metrics";
+import { bandColors, bandOf, formatValue, metricById, metricsFor, pointAt, sourceOf, stopsFor, type PaletteName } from "@/lib/metrics";
 import type { EraState, Question } from "@/lib/questions";
 import { IS_STATIC } from "@/lib/paths";
 import { rankingOf } from "@/lib/site";
@@ -13,7 +13,7 @@ import { Eras } from "./Eras";
 import { Icon } from "./icons";
 import { PlaceSearch } from "./TopBar";
 
-function Shell({ title, wide = false, half = false, onClose, children }: { title: string; wide?: boolean; /** On a phone, leave the globe showing above. */ half?: boolean; onClose: () => void; children: React.ReactNode }) {
+export function Shell({ title, wide = false, half = false, onClose, children }: { title: string; wide?: boolean; /** On a phone, leave the globe showing above. */ half?: boolean; onClose: () => void; children: React.ReactNode }) {
   return (
     <section role="dialog" aria-label={title}
       className={`glass absolute inset-x-2 bottom-3 z-20 flex flex-col rounded-xl md:inset-x-auto md:top-16 md:right-3 md:max-h-[calc(100dvh-5rem)] ${half ? "max-md:max-h-[62dvh]" : "max-md:top-16"} ${wide ? "md:bottom-auto md:w-140 md:max-w-[calc(100vw-360px)]" : "md:w-84"}`}>
@@ -138,12 +138,13 @@ function CompareTable({ chosen, kind, year }: { chosen: Country[]; kind: Kind; y
     </div>
   );
 }
-function CompareRow({ id, chosen, year }: { id: string; chosen: Country[]; year: number }) {
+/** `sourced` names who published the figures, under the label. */
+export function CompareRow({ id, chosen, year, sourced = false }: { id: string; chosen: Country[]; year: number; sourced?: boolean }) {
   const metric = metricById(id)!;
   const series = useSeries(id);
   return (
     <tr className="border-t border-line">
-      <th className="py-2 pr-3 text-left font-normal">{metric.label}</th>
+      <th className="py-2 pr-3 text-left font-normal">{metric.label}{sourced && series && chosen[0] && <span className="block text-xs text-mute">{[...new Set(chosen.flatMap((c) => sourceOf(series, c.iso3)?.name ?? []))].join(", ")}</span>}</th>
       {chosen.map((c) => {
         const p = pointAt(series ?? undefined, c.iso3, year);
         return <td key={c.iso3} className="py-2 pl-3 text-right whitespace-nowrap tabular-nums">{p ? <><b className="font-semibold">{formatValue(p.value, metric.format)}</b> <span className="text-xs text-mute max-sm:block">{p.year}</span></> : <span className="text-mute">{series === undefined ? "" : "No data"}</span>}</td>;
@@ -170,6 +171,10 @@ export function Info({ palette, onPalette, spin, onSpin, onClose }: { palette: P
           <li>Nothing here is investment advice.</li>
           <li>UN Office on Drugs and Crime: homicide, by way of DataHub. FBI: US and state crime reported to police in 2025.</li>
           <li>Real estate: Bank for International Settlements (house prices by country), Federal Housing Finance Agency (house prices by state), Realtor.com® Economic Research (US listings, through FRED), Eurostat and the Census Bureau (home ownership) and the European Central Bank (mortgage rates).</li>
+          <li>Average home prices: Census Bureau (US), Eurostat (Europe) and HM Land Registry (UK). Rents: Census Bureau, Eurostat (capital cities) and the Office for National Statistics (UK).</li>
+          <li><a className={link} href="https://www.worldbank.org/en/publication/worldwide-governance-indicators" target="_blank" rel="noreferrer">Worldwide Governance Indicators</a>: rule of law and control of corruption (World Bank).</li>
+          <li><a className={link} href="https://pages.stern.nyu.edu/~adamodar/" target="_blank" rel="noreferrer">Aswath Damodaran, NYU Stern</a>: typical price-to-earnings ratio of listed companies by country.</li>
+          <li>Bull and bear maps: worked out here from OECD share prices (through FRED) and open exchange rates. They are not TradingView&rsquo;s ratings, which it does not let other sites color a map with. Open a country&rsquo;s Markets to see those.</li>
           <li>Earth pictures: NASA, Copernicus Sentinel-2 by EOX (2016, about 10 m a pixel) and, in the US, aerial photographs from the US Geological Survey. Mountains are from the open Terrain Tiles on AWS. They are not live.</li>
         </ul>
         <label className="flex cursor-pointer items-center justify-between border-t border-line pt-3">Color-blind safe maps

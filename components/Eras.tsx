@@ -6,7 +6,8 @@ import { ERA_COLORS, LEVELS, lineOf, readings, signed, years, type Housing } fro
 import { formatValue, metricById, METRICS } from "@/lib/metrics";
 import { paths } from "@/lib/paths";
 import type { EraSide, EraState } from "@/lib/questions";
-import { getJson, useCountryData } from "@/lib/useCountryData";
+import { getJson } from "@/lib/getJson";
+import { useCountryData } from "@/lib/useCountryData";
 import { useSeries } from "@/lib/useSeries";
 import { Chart } from "./Chart";
 import { Flag } from "./CountryPanel";
@@ -19,7 +20,7 @@ const SPANS = [10, 15, 18, 20, 25, 32, 40];
 const [FIRST, LAST] = [1950, 2025];
 const MEASURES: [string, string][] = [
   ["house-real", "House prices, after inflation"], ["house-nominal", "House prices, before inflation"],
-  ...METRICS.filter((m) => !["house-prices", "violent-crime", "property-crime", "gdp-growth", "unemployment", "trade-balance"].includes(m.id)).map((m): [string, string] => [m.id, m.label]),
+  ...METRICS.filter((m) => !["house-prices", "home-price", "pe", "rent", "rule-of-law", "corruption", "violent-crime", "property-crime", "gdp-growth", "unemployment", "trade-balance"].includes(m.id)).map((m): [string, string] => [m.id, m.label]),
 ];
 
 export function Eras({ places, value, onChange }: { places: Country[]; value: EraState; onChange: (e: EraState) => void }) {

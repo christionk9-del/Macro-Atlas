@@ -37,8 +37,8 @@ const history = unstable_cache(async (indicator: string): Promise<Series["values
 export const worldBank: EconomicsAdapter = {
   name: "World Bank",
   isEnabled: () => true,
-  async getSeries({ id, indicator }): Promise<Series> {
+  async getSeries({ id, indicator, about }): Promise<Series> {
     const values = await history(indicator);
-    return { metricId: id, saved: null, country: { name: "World Bank", url: `https://data.worldbank.org/indicator/${indicator}` }, values };
+    return { metricId: id, saved: null, country: { name: "World Bank", url: about ?? `https://data.worldbank.org/indicator/${indicator}` }, values };
   },
 };

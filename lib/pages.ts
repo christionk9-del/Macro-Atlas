@@ -89,6 +89,11 @@ export const MEANING: Record<string, string> = {
   homicide: "Intentional homicides per 100,000 people in a year.",
   "violent-crime": "Violent crimes reported to police per 100,000 people in a year.",
   "property-crime": "Property crimes reported to police per 100,000 people in a year.",
+  "rule-of-law": "How far people trust and keep to the rules, from 0 to 100. It covers the police, the courts, property rights, contracts and the chance of crime. The World Bank combines surveys and expert ratings, so small gaps between places mean little.",
+  corruption: "How well public power is kept from being used for private gain, from 0 to 100. A higher score means less corruption. The World Bank combines surveys and expert ratings, so small gaps between places mean little.",
+  pe: "The price-to-earnings ratio: what investors pay for each dollar a company earned in the past year. This is the middle value among a country's listed companies. Lower means cheaper and higher means more expensive, but a low ratio can also mean investors expect trouble. Each figure is from early January and is shown under the year that had just ended. Countries with fewer than ten companies are left out.",
+  "home-price": "The average price of a home in US dollars. For the US it is the total value of homes people own and live in, divided by their number. In Europe it is the total paid for homes in a year divided by the number sold. For the UK it is the average selling price in the Land Registry index. These are measured differently, so treat the gaps between countries as rough.",
+  rent: "The median monthly rent with basic utilities, in US dollars. Half of renters pay more and half pay less.",
   "house-prices": "How much house prices changed in a year, before taking out inflation.",
   population: "The number of people living in a place.",
 };

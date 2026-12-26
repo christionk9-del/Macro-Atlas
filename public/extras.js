@@ -174,18 +174,27 @@
   const tv = (sym) => `https://www.tradingview.com/symbols/${sym}/`;
   // TradingView's own embed, loaded only when someone opens a market. The demo inside Claude blocks outside scripts.
   const embeds = !!window.MACRO_FILES;
-  function tradingView(symbol, name, { range = "12M", instead } = {}) {
+  function tradingView(symbol, name, { range = "12M", instead, compare = [], widget = "advanced-chart", options } = {}) {
     const box = h("div", { class: "tradingview-widget-container", role: "group", "aria-label": `TradingView chart of ${name}` },
       h("div", { class: "tradingview-widget-container__widget" }));
-    const js = h("script", { src: "https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js", async: true });
-    js.textContent = JSON.stringify({
+    const js = h("script", { src: "https://s3.tradingview.com/external-embedding/embed-widget-" + widget + ".js", async: true });
+    js.textContent = JSON.stringify(options ?? {
       autosize: true, symbol, interval: "D", range, timezone: "exchange", theme: "dark", style: "3", locale: "en",
+      ...(compare.length ? { compareSymbols: compare.map((symbol) => ({ symbol, position: "SameScale" })) } : {}),
       hide_side_toolbar: true, hide_top_toolbar: true, hide_volume: true, withdateranges: true, allow_symbol_change: false, save_image: false, calendar: false, support_host: "https://www.tradingview.com",
     });
     js.onerror = () => frame.replaceWith(h("p", { class: "mx-note" }, "The TradingView chart did not load. An ad blocker may be stopping it."), instead?.() ?? "");
     box.append(js);
     const frame = h("div", { class: "mx-tv" }, box); // the embed resizes its own container, so the height is set outside it
     return frame;
+  }
+  // Currency codes by country, from the saved market file. It loads once the page is up.
+  let codes = {};
+  load("markets").then((m) => { codes = m.cur; }, () => {});
+  const symbolOf = (ticker) => `${LISTED[ticker] ?? "AMEX"}:${ticker}`;
+  function market(iso) {
+    const ticker = ETF[iso], code = codes[iso] && codes[iso] !== "USD" ? codes[iso] : null;
+    return { fund: ticker ? { ticker, symbol: symbolOf(ticker) } : null, code, pair: code && !NO_FX.includes(code) ? `FX_IDC:${code}USD` : null };
   }
   const TOPICS = [["stocks", "Stocks"], ["currency", "Currency"], ["bonds", "Bonds"], ["commodities", "Commodities"]];
   let topic = "stocks", wanted = null; // wanted: a commodity to open first, once
@@ -216,7 +225,7 @@
     if (!sym) return put(h("p", { class: "mx-note" }, "No US-listed fund tracks this country's stock market on its own."));
     const what = h("p", { class: "mx-note" }, iso === "USA" ? "SPY tracks the S&P 500." : `${sym} is a US-listed fund that holds this country's stocks. Its price is in US dollars.`);
     const page = h("p", { class: "mx-src" }, link(`Open ${sym} on TradingView`, tv(sym)));
-    if (!live) return put(embeds ? tradingView(`${LISTED[sym] ?? "AMEX"}:${sym}`, sym) : "", what, goLive(again), page);
+    if (!live) return put(embeds ? tradingView(symbolOf(sym), sym) : "", what, goLive(again), page);
     try {
       const [bars, first] = await Promise.all([
         call("get_stock_bars", { symbols: [sym], category: "US_ETF", timespan: "D", count: 260 }), snapshot([sym]),
@@ -474,5 +483,10 @@
     canLive,
     live: () => live,
     headlines,
+    market,
+    embeds,
+    chart: (el, [first, ...compare]) => el.replaceChildren(tradingView(first, "the trade", { compare })),
+    rating: (el, symbol) => el.replaceChildren(tradingView(symbol, `rating of ${symbol}`, { widget: "technical-analysis", options: {
+      interval: "1D", width: "100%", height: "100%", isTransparent: true, symbol, showIntervalTabs: true, displayMode: "single", locale: "en", colorTheme: "dark" } })),
   };
 }

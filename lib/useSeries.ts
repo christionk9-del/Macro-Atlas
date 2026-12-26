@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import type { Series } from "./adapters/types";
 import { paths } from "./paths";
-import { getJson } from "./useCountryData";
+import { getJson } from "./getJson";
 
 /** The figures for one measure. Undefined while loading, null if they did not load. */
 export function useSeries(id: string | null): Series | null | undefined {

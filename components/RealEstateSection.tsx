@@ -4,8 +4,10 @@ import { useState } from "react";
 import { Chart } from "@/components/Chart";
 import type { Country } from "@/lib/countries";
 import { formatValue } from "@/lib/metrics";
-import { getJson, useCountryData } from "@/lib/useCountryData";
+import { getJson } from "@/lib/getJson";
+import { useCountryData } from "@/lib/useCountryData";
 import { paths } from "@/lib/paths";
+import { HomeCosts } from "./HomeCosts";
 
 type Points = [number, number][];
 /** For sale now and a year ago, median asking price now and a year ago, median days listed now and a year ago. */
@@ -119,12 +121,14 @@ export function RealEstateSection({ place }: { place: Country }) {
         </div>
       )}
 
+      {place.iso3 !== "ATA" && <HomeCosts place={place} />}
+
       {failed ? (
         <p className={block} style={gap}>Housing figures did not load. <button type="button" onClick={retry} className="underline">Try again</button></p>
       ) : !data ? <p className="mt-3 text-mute">Loading</p> : (
         <>
           <div className={block} style={gap}>
-            <h4 className={head}>House prices</h4>
+            <h4 className={head}>House prices over time</h4>
             {us ? (
               <HousePrices name={place.name} points={us.index} at={us.at} change={us.year} base="1980 = 100" source="fhfa" note=", before inflation. Houses with standard mortgages." />
             ) : country?.real && country.nominal ? (

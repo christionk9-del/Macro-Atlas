@@ -12,6 +12,7 @@ import { Fold } from "./Fold";
 import { HistorySection } from "./HistorySection";
 import { Icon, type IconName } from "./icons";
 import { RealEstateSection } from "./RealEstateSection";
+import { TrendBox } from "./TrendBox";
 
 export function Flag({ country, className = "" }: { country: Country; className?: string }) {
   const src = country.iso2 && flagUrl(country.iso2);
@@ -27,11 +28,13 @@ interface Props {
   pinned: boolean;
   onPin: () => void;
   onClose: () => void;
+  /** Adds the country to the practice trade. */
+  onTrade?: () => void;
   /** The section that starts open. */
   open: string;
 }
 
-export function CountryPanel({ country, peers, year, pinned, onPin, onClose, open }: Props) {
+export function CountryPanel({ country, peers, year, pinned, onPin, onClose, onTrade, open }: Props) {
   const button = "grid size-9 shrink-0 place-items-center rounded-lg hover:bg-white/10";
   return (
     <div className="flex max-h-[inherit] flex-col">
@@ -66,6 +69,7 @@ export function CountryPanel({ country, peers, year, pinned, onPin, onClose, ope
             )}
           </Fold>
         ))}
+        {onTrade && <button type="button" onClick={onTrade} className="block w-full border-t border-line px-4 py-3 text-left text-sm text-ink/90 hover:bg-white/5 hover:text-ink">Add {country.name} to a practice trade</button>}
         {!IS_STATIC && <a href={pageOf(country)} className="block border-t border-line px-4 py-3 text-sm text-ink/90 hover:bg-white/5 hover:text-ink">Open the full {country.name} page</a>}
       </div>
     </div>
@@ -76,5 +80,5 @@ export function CountryPanel({ country, peers, year, pinned, onPin, onClose, ope
 function ExtrasPart({ place, part }: { place: Country; part: string }) {
   const host = useRef<HTMLDivElement>(null);
   useEffect(() => window.MacroExtras?.mount(host.current, place, part), [place, part]);
-  return <div ref={host} />;
+  return <>{part === "markets" && <TrendBox place={place} />}<div ref={host} /></>;
 }

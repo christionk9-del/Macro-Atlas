@@ -29,7 +29,7 @@ select option { background: #0c1220; color: #eef3fb; }
 /* The frame is wider than the window by the width of the panel, which centers the globe in the space left over. */
 .globe-frame { position: absolute; inset: 0; width: calc(100% + 330px); }
 /* With Compare open and no panel, the free space is on the left. */
-@media (min-width: 768px) { [data-ask="true"] .globe-frame { transform: translateX(-453px); } }
+@media (min-width: 768px) { [data-ask="true"] .globe-frame { transform: translateX(-453px); } [data-side="true"] .globe-frame { transform: translateX(-330px); } }
 .no-bar { scrollbar-width: none; }
 .no-bar::-webkit-scrollbar { display: none; }
 .cesium-widget, .cesium-widget canvas { width: 100%; height: 100%; touch-action: none; }

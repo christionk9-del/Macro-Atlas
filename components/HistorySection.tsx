@@ -4,7 +4,8 @@ import { useState } from "react";
 import type { Country } from "@/lib/countries";
 import { britannicaUrl, fromFile, wikipediaUrl, type CountryHistory, type HistoryRecord, type Source } from "@/lib/history";
 import { IS_STATIC, paths } from "@/lib/paths";
-import { getJson, useCountryData } from "@/lib/useCountryData";
+import { getJson } from "@/lib/getJson";
+import { useCountryData } from "@/lib/useCountryData";
 
 const link = "text-ink underline decoration-white/40 underline-offset-2 hover:decoration-ink";
 

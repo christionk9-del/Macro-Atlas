@@ -55,8 +55,8 @@ const flag = async (iso2) => {
 };
 for (const { properties: p } of fc.features) await flag(p.iso2);
 cpSync("lib/data/economy.json", "dist/data/economy.json");
-for (const f of ["housing", "house-prices", "homicide", "violent-crime", "property-crime"]) cpSync(`lib/data/${f}.json`, `dist/data/${f}.json`);
-for (const f of ["markets", "capitals", "crime", "start"]) cpSync(`public/data/${f}.json`, `dist/data/${f}.json`);
+for (const f of ["housing", "house-prices", "homicide", "violent-crime", "property-crime", "home-price", "pe", "rent", "corruption", "rule-of-law"]) cpSync(`lib/data/${f}.json`, `dist/data/${f}.json`);
+for (const f of ["markets", "capitals", "crime", "start", "homes", "trend"]) cpSync(`public/data/${f}.json`, `dist/data/${f}.json`);
 for (const f of ["extras.js", "extras.css"]) cpSync(`public/${f}`, `dist/${f}`);
 const states = JSON.parse(readFileSync("public/data/states.geojson", "utf8"));
 writeFileSync("dist/data/states.json", readFileSync("public/data/states.geojson"));

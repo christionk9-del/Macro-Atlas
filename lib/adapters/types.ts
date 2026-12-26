@@ -10,6 +10,8 @@ export interface Series {
   state?: SourceLink;
   /** Places the live source lacks, which keep figures from the saved file and its source. */
   filled?: { ids: string[]; source: SourceLink };
+  /** Sources of single places, where they differ. */
+  by?: Record<string, SourceLink>;
   /** Year and value, oldest first, keyed by place id. */
   values: Record<string, [number, number][]>;
 }
@@ -17,7 +19,7 @@ export interface Series {
 export interface EconomicsAdapter {
   name: string;
   isEnabled(): boolean;
-  getSeries(metric: { id: string; indicator: string }): Promise<Series>;
+  getSeries(metric: { id: string; indicator: string; about?: string }): Promise<Series>;
 }
 
 /** One line in the Economics drop-down. */

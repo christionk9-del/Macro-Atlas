@@ -110,3 +110,15 @@ Rebuild its data with `node scripts/build-housing.mjs`, which reads the files in
 - `public/extras.js`: Markets, News, Alerts, and live headlines through the viewer's own Webull connection when opened inside Claude.
 
 `npm run build:static` recreates the hosted demo in full.
+
+## Prices, scores and market maps
+- `node scripts/build-homes.mjs`: average home prices, rents by home type, the World Bank's rule of law and corruption scores, and the bull and bear maps. It reads `assets/housing/` and `assets/markets/`, and asks the World Bank for the scores.
+- `node scripts/build-pe.mjs`: the P/E map, from Aswath Damodaran's yearly country files at NYU Stern. New ones come out each January. Add the rows to `assets/markets/nyu-pe-by-country.csv`, using the median trailing P/E.
+- Average home prices cover the US and its states, 14 European countries and the UK. Rents by home type cover the US, the UK and, for other countries in Europe, the capital city only.
+- The bull and bear maps compare a price with its own recent average (`lib/trend.ts`). They are our own sums, because TradingView does not let other sites reuse its ratings. A country's Markets drop-down opens TradingView's own rating.
+
+## Practice trades
+`components/Trade.tsx` and `lib/trade.ts`. Nothing is bought or sold. The trade is kept in the address (`?trade=JPN.l.s.1000`: country, long or short, stocks or currency, dollars), so a link shares it.
+
+## Assistants
+`app/api/agents/route.ts` answers questions with Claude, using only this site's figures. It is off, and its button hidden, until `ANTHROPIC_API_KEY` and `AGENT_MODEL` are both set. It accepts questions from the site's own pages only, with 12 per visitor every ten minutes on each server. The real ceiling on cost is the spend limit in the Claude Console.

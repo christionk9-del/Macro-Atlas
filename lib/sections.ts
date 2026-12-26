@@ -13,7 +13,7 @@ export const SECTIONS: Section[] = [
   { id: "markets", label: "Markets", subs: [] },
   { id: "news", label: "News", subs: [] },
   { id: "realestate", label: "Real Estate", subs: [] },
-  { id: "crime", label: "Crime", subs: [] },
+  { id: "crime", label: "Crime and Law", subs: [] },
   { id: "demographics", label: "Demographics", subs: [
     { id: "population", label: "Population", covers: "Total, growth, density, world rank", phase: 0 },
     { id: "age", label: "Age", covers: "Median age, age breakdown", phase: 0 },

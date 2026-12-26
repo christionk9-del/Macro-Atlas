@@ -1,0 +1,667 @@
+country,year,companies,median_trailing_pe
+Anguilla,2021,2,
+Argentina,2021,72,15.48
+Australia,2021,1744,19.02
+Austria,2021,65,14.92
+Azerbaijan,2021,1,9.58
+Bahamas,2021,5,32.52
+Bahrain,2021,24,14.79
+Bangladesh,2021,341,21.37
+Barbados,2021,5,11.7
+Belgium,2021,145,14.78
+Benin,2021,1,7.22
+Bermuda,2021,63,8.84
+Botswana,2021,11,8.87
+Brazil,2021,291,12.47
+British Virgin Islands,2021,26,7.49
+Bulgaria,2021,109,16.96
+Burkina Faso,2021,3,7.59
+Cambodia,2021,1,850.7
+Canada,2021,2937,11.77
+Cayman Islands,2021,107,13.53
+Chile,2021,127,7.19
+China,2021,5548,34.42
+Colombia,2021,32,7.06
+Costa Rica,2021,1,
+Croatia,2021,74,12.97
+Curaçao,2021,3,11.94
+Cyprus,2021,46,8.11
+Czech Republic,2021,18,15.47
+Denmark,2021,196,17.01
+Dominican Republic,2021,2,
+Ecuador,2021,2,8.89
+Egypt,2021,203,9.25
+Estonia,2021,30,19.28
+Falkland Islands,2021,1,
+Finland,2021,185,24.22
+France,2021,675,17.01
+French Guiana,2021,1,
+Gabon,2021,1,
+Georgia,2021,2,5.41
+Germany,2021,640,21.01
+Ghana,2021,19,4.16
+Gibraltar,2021,3,92.02
+Greece,2021,159,13.2
+Greenland,2021,1,8.54
+Guernsey,2021,33,5.97
+Hong Kong,2021,1478,8.71
+Hungary,2021,42,14.88
+Iceland,2021,30,19.47
+India,2021,3982,20.79
+Indonesia,2021,692,20.42
+Ireland,2021,86,27.96
+Isle of Man,2021,20,22.18
+Israel,2021,603,16.96
+Italy,2021,397,19.83
+Ivory Coast,2021,35,8.78
+Jamaica,2021,80,17.88
+Japan,2021,3947,12.93
+Jersey,2021,37,9.87
+Jordan,2021,151,13.6
+Kazakhstan,2021,13,7.84
+Kenya,2021,50,6.99
+Kuwait,2021,149,18.07
+Kyrgyzstan,2021,1,
+Latvia,2021,12,8.88
+Lebanon,2021,4,
+Liechtenstein,2021,3,14.31
+Lithuania,2021,33,9.02
+Luxembourg,2021,63,9.93
+Macau,2021,17,23.72
+Macedonia,2021,2,18.52
+Malawi,2021,13,14.32
+Malaysia,2021,972,15.68
+Mali,2021,1,
+Malta,2021,36,21.48
+Martinique,2021,1,1.69
+Mauritius,2021,78,14.64
+Mexico,2021,119,13.14
+Monaco,2021,6,24.25
+Mongolia,2021,6,30.21
+Montenegro,2021,1,
+Morocco,2021,67,25.51
+Mozambique,2021,1,
+Myanmar,2021,1,
+Namibia,2021,8,7.49
+Netherlands,2021,141,21.17
+New Zealand,2021,134,18.99
+Niger,2021,1,6.39
+Nigeria,2021,117,7.77
+Norway,2021,296,13.9
+Oman,2021,63,10.76
+Pakistan,2021,426,6.56
+Palestinian Authority,2021,26,11.69
+Panama,2021,4,10.81
+Papua New Guinea,2021,3,7.25
+Peru,2021,49,9.62
+Philippines,2021,244,12.74
+Poland,2021,712,11.25
+Portugal,2021,38,15.39
+Qatar,2021,49,18.75
+Reunion,2021,2,7.27
+Romania,2021,76,12.9
+Russia,2021,178,7.82
+Rwanda,2021,1,4.86
+Saint Lucia,2021,3,10.09
+Saudi Arabia,2021,217,26.22
+Senegal,2021,3,5.69
+Serbia,2021,25,7.02
+Singapore,2021,556,13.57
+Slovakia,2021,5,11.4
+Slovenia,2021,24,8.33
+South Africa,2021,236,10.01
+South Korea,2021,2368,16.08
+Spain,2021,193,19.17
+Sri Lanka,2021,275,10.3
+Sudan,2021,2,4.65
+Sweden,2021,946,23.15
+Switzerland,2021,273,21.02
+Taiwan,2021,1977,17.85
+Tanzania,2021,16,11.5
+Thailand,2021,806,19.85
+Togo,2021,2,31.53
+Trinidad & Tobago,2021,22,18.24
+Tunisia,2021,74,10.51
+Turkey,2021,444,9.88
+Turks & Caicos Islands,2021,2,2.98
+Uganda,2021,9,5.05
+Ukraine,2021,5,5.44
+United Arab Emirates,2021,106,15.59
+United Kingdom,2021,1252,20.04
+United States,2021,7229,16.91
+Uruguay,2021,2,159.78
+Venezuela,2021,21,12.85
+Vietnam,2021,740,15.91
+Zambia,2021,15,4.05
+Zimbabwe,2021,6,41.53
+Global,2021,47606,17.33
+Anguilla,2022,2,4.97
+Argentina,2022,67,12.6
+Australia,2022,1763,14.26
+Austria,2022,60,11.39
+Azerbaijan,2022,1,18.43
+Bahamas,2022,5,46.37
+Bahrain,2022,22,11.43
+Bangladesh,2022,350,21.24
+Barbados,2022,4,9.83
+Belgium,2022,135,10.33
+Benin,2022,1,6.85
+Bermuda,2022,60,7.57
+Botswana,2022,9,10.66
+Brazil,2022,295,10.57
+British Virgin Islands,2022,23,5.55
+Bulgaria,2022,99,12.5
+Burkina Faso,2022,3,5.6
+Cambodia,2022,1,
+Canada,2022,2900,10.25
+Cayman Islands,2022,93,15.42
+Chile,2022,124,6.66
+China,2022,5841,30.34
+Colombia,2022,31,5.3
+Costa Rica,2022,1,
+Croatia,2022,62,12.01
+Curaçao,2022,3,40.74
+Cyprus,2022,52,8.69
+Czech Republic,2022,20,11.3
+Denmark,2022,194,14.47
+Ecuador,2022,4,8.94
+Egypt,2022,202,6.64
+Estonia,2022,35,13.38
+Falkland Islands,2022,1,
+Finland,2022,188,17.2
+France,2022,648,13.42
+French Guiana,2022,2,
+Gabon,2022,1,17.11
+Georgia,2022,2,4.34
+Germany,2022,639,17.15
+Ghana,2022,22,3.89
+Gibraltar,2022,5,10.57
+Greece,2022,155,8.63
+Greenland,2022,1,11.3
+Guernsey,2022,34,5.99
+Hong Kong,2022,1409,8.45
+Hungary,2022,40,8.99
+Iceland,2022,31,12.42
+India,2022,4149,21.61
+Indonesia,2022,745,13.74
+Ireland,2022,80,13.39
+Isle of Man,2022,16,8.54
+Israel,2022,611,9.38
+Italy,2022,397,15.94
+Ivory Coast,2022,34,7.74
+Jamaica,2022,84,16.17
+Japan,2022,3974,13.38
+Jersey,2022,33,10.66
+Jordan,2022,140,11.87
+Kazakhstan,2022,19,6.08
+Kenya,2022,51,6.5
+Kuwait,2022,139,14.72
+Latvia,2022,11,12.47
+Lebanon,2022,4,246.05
+Liberia,2022,1,
+Liechtenstein,2022,3,13.18
+Lithuania,2022,30,11.39
+Luxembourg,2022,65,8.81
+Macau,2022,16,14.72
+Macedonia,2022,2,17.27
+Malawi,2022,14,10.27
+Malaysia,2022,986,13.51
+Mali,2022,1,
+Malta,2022,33,20.35
+Martinique,2022,1,11.77
+Mauritius,2022,76,8.53
+Mexico,2022,111,11.44
+Monaco,2022,6,6.35
+Mongolia,2022,5,72.45
+Montenegro,2022,1,
+Morocco,2022,68,19.42
+Mozambique,2022,1,
+Myanmar,2022,1,
+Namibia,2022,7,6.67
+Netherlands,2022,131,15.35
+New Zealand,2022,132,15.86
+Niger,2022,1,
+Nigeria,2022,128,6.5
+Norway,2022,288,9.23
+Oman,2022,71,10.37
+Pakistan,2022,401,5.41
+Palestinian Authority,2022,33,11.71
+Panama,2022,5,7.26
+Papua New Guinea,2022,4,6.95
+Peru,2022,54,7.42
+Philippines,2022,250,11.14
+Poland,2022,692,11.26
+Portugal,2022,39,8.17
+Qatar,2022,49,13.68
+Reunion,2022,2,7.85
+Romania,2022,85,10.23
+Russia,2022,3,6.64
+Rwanda,2022,1,4.48
+Saint Lucia,2022,4,15.28
+Saudi Arabia,2022,260,23.85
+Senegal,2022,4,16.52
+Serbia,2022,26,7.69
+Singapore,2022,542,10.81
+Slovakia,2022,3,
+Slovenia,2022,22,5.8
+South Africa,2022,220,7.75
+South Korea,2022,2473,12.45
+Spain,2022,192,15.49
+Sri Lanka,2022,262,5.2
+Sudan,2022,2,7.07
+Sweden,2022,967,16.46
+Switzerland,2022,274,16.78
+Taiwan,2022,2027,13.52
+Tanzania,2022,17,11.49
+Thailand,2022,847,19.29
+Togo,2022,2,19.39
+Trinidad & Tobago,2022,21,11.3
+Tunisia,2022,77,9.3
+Turkey,2022,482,13.89
+Turks & Caicos Islands,2022,1,
+Uganda,2022,7,3.94
+Ukraine,2022,4,14.05
+United Arab Emirates,2022,116,14.19
+United Kingdom,2022,1227,13.7
+United States,2022,7165,14.5
+Uruguay,2022,4,40.82
+Venezuela,2022,23,11.03
+Vietnam,2022,697,9.21
+Zambia,2022,16,6.09
+Zimbabwe,2022,5,92.53
+Zimbabwe,2022,6,41.53
+Global,2022,47913,15.21
+Albania,2023,1,
+Anguilla,2023,1,
+Argentina,2023,67,13.54
+Australia,2023,1673,18.71
+Austria,2023,63,9.61
+Azerbaijan,2023,1,84.57
+Bahamas,2023,4,698.8
+Bahrain,2023,24,12.14
+Bangladesh,2023,349,25.11
+Barbados,2023,4,6.21
+Belgium,2023,124,13.61
+Benin,2023,1,6.96
+Bermuda,2023,62,8.69
+Botswana,2023,13,9.06
+Brazil,2023,284,12.87
+British Virgin Islands,2023,21,15.22
+Bulgaria,2023,106,11.73
+Burkina Faso,2023,3,5.58
+Cambodia,2023,1,12.64
+Canada,2023,2791,13.61
+Cayman Islands,2023,74,19.57
+Chile,2023,122,8.84
+China,2023,6093,32.11
+Colombia,2023,28,8.71
+Costa Rica,2023,1,
+Croatia,2023,55,13.93
+Curaçao,2023,3,7.67
+Cyprus,2023,64,6.08
+Czech Republic,2023,23,11.86
+Denmark,2023,183,13.98
+Dominican Republic,2023,1,
+Ecuador,2023,7,5.07
+Egypt,2023,203,9.42
+Estonia,2023,34,13.61
+Finland,2023,185,19.29
+France,2023,613,14.22
+Gabon,2023,1,2.2
+Georgia,2023,3,4.98
+Germany,2023,649,16.85
+Ghana,2023,23,5.34
+Gibraltar,2023,4,
+Greece,2023,151,10.75
+Greenland,2023,1,6.92
+Guernsey,2023,29,11.35
+Hong Kong,2023,1395,9.32
+Hungary,2023,48,10.97
+Iceland,2023,31,18.17
+India,2023,4446,29.47
+Indonesia,2023,818,14.75
+Ireland,2023,77,16.34
+Isle of Man,2023,16,7.32
+Israel,2023,607,11.96
+Italy,2023,411,14.7
+Ivory Coast,2023,34,8.41
+Jamaica,2023,84,15.33
+Japan,2023,4020,14.89
+Jersey,2023,30,12.24
+Jordan,2023,135,13.48
+Kazakhstan,2023,21,6.82
+Kenya,2023,50,4.43
+Kuwait,2023,132,13.96
+Kyrgyzstan,2023,1,
+Latvia,2023,10,17.51
+Lebanon,2023,2,18.06
+Liberia,2023,1,
+Liechtenstein,2023,3,13.3
+Lithuania,2023,29,8.87
+Luxembourg,2023,60,14.22
+Macau,2023,16,8.3
+Macedonia,2023,1,
+Malawi,2023,14,8.71
+Malaysia,2023,1012,15.28
+Mali,2023,1,11.35
+Malta,2023,37,15.6
+Martinique,2023,1,43.41
+Mauritius,2023,75,7.51
+Mexico,2023,108,14.11
+Monaco,2023,5,5.18
+Mongolia,2023,4,4.39
+Montenegro,2023,1,
+Morocco,2023,71,21.06
+Mozambique,2023,1,
+Namibia,2023,8,6.39
+Netherlands,2023,118,17.2
+New Zealand,2023,125,15.13
+Niger,2023,1,
+Nigeria,2023,126,7.9
+Norway,2023,282,9.89
+Oman,2023,73,10.52
+Pakistan,2023,424,6.24
+Palestinian Authority,2023,29,13.8
+Panama,2023,2,10.82
+Papua New Guinea,2023,3,5.53
+Peru,2023,55,8.97
+Philippines,2023,247,9.1
+Poland,2023,660,13.6
+Portugal,2023,39,11.57
+Qatar,2023,53,14.07
+Reunion,2023,2,
+Romania,2023,86,11.57
+Russia,2023,3,9.85
+Rwanda,2023,1,3.61
+Saint Lucia,2023,4,11.77
+Saudi Arabia,2023,301,24.71
+Senegal,2023,3,7.21
+Serbia,2023,17,6.69
+Singapore,2023,542,12.63
+Slovakia,2023,4,276.08
+Slovenia,2023,18,10.68
+South Africa,2023,195,9.42
+South Korea,2023,2559,15.86
+Spain,2023,194,14.81
+Sri Lanka,2023,262,7.49
+Sudan,2023,2,
+Sweden,2023,956,23.71
+Switzerland,2023,258,19.42
+Taiwan,2023,2091,22.4
+Tanzania,2023,15,7.52
+Thailand,2023,874,17.31
+Togo,2023,2,1.84
+Trinidad & Tobago,2023,23,11.46
+Tunisia,2023,76,8.68
+Turkey,2023,537,11.08
+Turks & Caicos Islands,2023,1,4.66
+Uganda,2023,7,4.68
+Ukraine,2023,3,6.39
+United Arab Emirates,2023,127,15.75
+United Kingdom,2023,1121,16.48
+United States,2023,6481,17.08
+Uruguay,2023,4,36.64
+Venezuela,2023,23,21.03
+Vietnam,2023,690,13.11
+Zambia,2023,15,4.31
+Zimbabwe,2023,5,46.4
+All countries,2023,47698,
+Argentina,2024,66,22.16
+Australia,2024,1603,17.53
+Austria,2024,68,12.09
+Azerbaijan,2024,1,
+Bahamas,2024,4,88.59
+Bahrain,2024,19,10.77
+Bangladesh,2024,358,18.59
+Barbados,2024,4,40.0
+Belgium,2024,124,12.12
+Benin,2024,2,7.26
+Bermuda,2024,60,7.68
+Botswana,2024,12,10.53
+Brazil,2024,281,7.5
+British Virgin Islands,2024,23,29.5
+Bulgaria,2024,107,14.41
+Burkina Faso,2024,3,4.89
+Cambodia,2024,1,17.67
+Canada,2024,2701,13.64
+Cayman Islands,2024,68,17.55
+Chile,2024,127,8.56
+China,2024,6183,29.43
+Colombia,2024,32,6.53
+Costa Rica,2024,1,
+Croatia,2024,50,14.23
+Curaçao,2024,2,9.76
+Cyprus,2024,64,7.8
+Czech Republic,2024,25,11.96
+Denmark,2024,167,13.36
+Dominican Republic,2024,1,
+Ecuador,2024,4,5.87
+Egypt,2024,204,7.5
+El Salvador,2024,1,
+Estonia,2024,32,8.39
+Finland,2024,180,16.8
+France,2024,595,12.82
+Gabon,2024,1,23.07
+Georgia,2024,1,12.48
+Germany,2024,628,15.93
+Ghana,2024,21,6.58
+Gibraltar,2024,5,
+Greece,2024,152,10.62
+Greenland,2024,1,5.19
+Guernsey,2024,25,10.09
+Hong Kong,2024,1412,9.92
+Hungary,2024,51,8.08
+Iceland,2024,28,19.8
+India,2024,4788,31.07
+Indonesia,2024,836,13.51
+Ireland,2024,75,15.06
+Isle of Man,2024,16,12.86
+Israel,2024,601,14.35
+Italy,2024,396,13.26
+Ivory Coast,2024,33,11.53
+Jamaica,2024,84,17.47
+Japan,2024,4023,12.62
+Jersey,2024,32,14.94
+Jordan,2024,134,12.5
+Kazakhstan,2024,19,9.25
+Kenya,2024,56,5.26
+Kuwait,2024,134,14.6
+Latvia,2024,9,8.35
+Lebanon,2024,5,24.02
+Liberia,2024,1,
+Liechtenstein,2024,4,15.72
+Lithuania,2024,28,7.08
+Luxembourg,2024,61,9.82
+Macau,2024,16,10.58
+Malawi,2024,13,15.11
+Malaysia,2024,1063,14.37
+Mali,2024,1,5.89
+Malta,2024,36,12.11
+Mauritius,2024,70,6.48
+Mexico,2024,106,11.38
+Monaco,2024,5,3.95
+Mongolia,2024,3,4.08
+Montenegro,2024,1,
+Morocco,2024,71,22.35
+Mozambique,2024,1,
+Myanmar,2024,1,12.91
+Namibia,2024,5,6.98
+Netherlands,2024,116,16.65
+New Zealand,2024,122,18.17
+Niger,2024,1,8.59
+Nigeria,2024,128,9.93
+Norway,2024,271,8.8
+Oman,2024,81,10.71
+Pakistan,2024,464,8.54
+Palestinian Authority,2024,29,17.58
+Panama,2024,4,5.79
+Papua New Guinea,2024,4,7.75
+Peru,2024,51,10.19
+Philippines,2024,250,8.63
+Poland,2024,652,10.29
+Portugal,2024,37,8.93
+Qatar,2024,54,12.87
+Reunion,2024,2,9.61
+Romania,2024,182,10.82
+Russia,2024,3,14.55
+Rwanda,2024,1,3.54
+Saint Lucia,2024,6,7.5
+Saudi Arabia,2024,339,23.88
+Senegal,2024,4,7.39
+Serbia,2024,25,7.79
+Singapore,2024,545,11.31
+Slovakia,2024,3,39.04
+Slovenia,2024,15,8.59
+South Africa,2024,197,9.87
+South Korea,2024,2624,10.99
+Spain,2024,195,15.77
+Sri Lanka,2024,269,10.31
+Sudan,2024,1,0.92
+Suriname,2024,1,
+Sweden,2024,891,21.21
+Switzerland,2024,250,20.11
+Taiwan,2024,2176,20.21
+Tanzania,2024,19,11.22
+Thailand,2024,905,13.35
+Togo,2024,2,1.51
+Trinidad & Tobago,2024,22,11.89
+Tunisia,2024,71,8.63
+Turkey,2024,568,15.36
+Turks & Caicos Islands,2024,1,5.61
+Uganda,2024,9,4.6
+Ukraine,2024,5,4.38
+United Arab Emirates,2024,143,13.48
+United Kingdom,2024,1059,16.87
+United States,2024,6062,18.74
+Uruguay,2024,4,26.94
+Venezuela,2024,24,12.37
+Vietnam,2024,677,13.01
+Zambia,2024,18,5.19
+Zimbabwe,2024,3,0.46
+Argentina,2025,60,13.97
+Australia,2025,1454,21.57
+Austria,2025,50,16.71
+Azerbaijan,2025,1,
+Bahamas,2025,3,35.74
+Bahrain,2025,13,10.65
+Bangladesh,2025,240,23.6
+Barbados,2025,2,19.58
+Belgium,2025,109,16.7
+Benin,2025,1,12.92
+Bermuda,2025,33,14.63
+Botswana,2025,6,10.13
+Brazil,2025,245,10.13
+British Virgin Islands,2025,24,38.73
+Bulgaria,2025,71,0.0
+Burkina Faso,2025,1,8.92
+Cambodia,2025,2,23.52
+Canada,2025,2392,16.96
+Cayman Islands,2025,62,18.49
+Chile,2025,98,14.06
+China,2025,6128,40.72
+Colombia,2025,20,10.88
+Costa Rica,2025,1,
+Croatia,2025,46,17.81
+Curaçao,2025,1,
+Cyprus,2025,44,9.24
+Czech Republic,2025,23,24.32
+Denmark,2025,134,19.47
+Dominican Republic,2025,1,
+Ecuador,2025,8,0.0
+Egypt,2025,162,12.45
+El Salvador,2025,1,
+Estonia,2025,27,14.83
+Finland,2025,162,20.2
+France,2025,534,16.44
+Gabon,2025,1,16.31
+Germany,2025,520,19.88
+Ghana,2025,12,14.92
+Gibraltar,2025,4,
+Greece,2025,140,12.93
+Guernsey,2025,17,8.98
+Hong Kong,2025,1305,11.04
+Hungary,2025,42,9.17
+Iceland,2025,22,17.88
+India,2025,4520,24.81
+Indonesia,2025,746,18.19
+Ireland,2025,61,23.1
+Isle of Man,2025,10,15.31
+Israel,2025,541,18.28
+Italy,2025,343,17.83
+Ivory Coast,2025,26,11.83
+Jamaica,2025,65,17.02
+Japan,2025,3760,13.89
+Jersey,2025,17,19.6
+Jordan,2025,99,14.36
+Kazakhstan,2025,15,12.07
+Kenya,2025,37,11.78
+Kuwait,2025,84,16.05
+Latvia,2025,8,23.83
+Liberia,2025,1,
+Liechtenstein,2025,1,
+Lithuania,2025,25,7.89
+Luxembourg,2025,50,11.75
+Macau,2025,18,14.34
+Macedonia,2025,1,
+Malawi,2025,8,22.69
+Malaysia,2025,1066,14.52
+Malta,2025,30,14.78
+Marshall Islands,2025,1,0.41
+Martinique,2025,1,7.53
+Mauritius,2025,50,7.02
+Mexico,2025,91,11.55
+Moldova,2025,1,15.96
+Monaco,2025,5,10.7
+Mongolia,2025,2,16.38
+Montenegro,2025,1,
+Morocco,2025,58,24.53
+Myanmar,2025,1,12.58
+Namibia,2025,3,7.02
+Netherlands,2025,99,17.12
+New Zealand,2025,105,18.4
+Nigeria,2025,85,12.58
+Norway,2025,203,16.42
+Oman,2025,56,11.11
+Pakistan,2025,369,12.88
+Palestinian Authority,2025,14,10.96
+Panama,2025,4,9.79
+Papua New Guinea,2025,2,18.48
+Peru,2025,46,9.7
+Philippines,2025,219,8.53
+Poland,2025,559,12.61
+Portugal,2025,31,12.84
+Qatar,2025,35,13.18
+Romania,2025,198,11.64
+Russia,2025,1,62.7
+Saint Lucia,2025,1,
+Saudi Arabia,2025,326,18.05
+Senegal,2025,2,12.9
+Serbia,2025,15,8.82
+Singapore,2025,541,14.72
+Slovakia,2025,4,43.69
+Slovenia,2025,12,13.57
+South Africa,2025,158,10.17
+South Korea,2025,2486,12.61
+Spain,2025,178,17.04
+Sri Lanka,2025,208,13.96
+Sudan,2025,1,2.14
+Sweden,2025,782,22.99
+Switzerland,2025,211,23.2
+Taiwan,2025,2190,20.69
+Tanzania,2025,9,19.06
+Thailand,2025,824,11.86
+Trinidad & Tobago,2025,18,8.29
+Tunisia,2025,46,12.0
+Turkey,2025,512,20.72
+Turks & Caicos Islands,2025,1,2.58
+Uganda,2025,5,9.58
+Ukraine,2025,3,8.05
+United Arab Emirates,2025,107,14.08
+United Kingdom,2025,831,18.07
+United States,2025,4770,22.61
+Uruguay,2025,3,49.17
+Venezuela,2025,18,
+Vietnam,2025,606,11.35
+Zambia,2025,14,12.24
+Zimbabwe,2025,2,1421.04
+Global,2025,42878,18.76
