@@ -2,14 +2,13 @@
 
 import type { Series } from "@/lib/adapters/types";
 import type { Kind } from "@/lib/countries";
-import { bandColors, formatStop, metricsFor, NO_DATA, pointAt, PRICES, stopsFor, type Metric, type PaletteName, type Price } from "@/lib/metrics";
+import { bandColors, formatStop, LAST_YEAR, metricsFor, NO_DATA, pointAt, PRICES, stopsFor, type Metric, type PaletteName, type Price } from "@/lib/metrics";
 import { IS_STATIC } from "@/lib/paths";
 import { BANDS, LIMITS, TREND_LAYERS, TREND_SOURCE, trendColors, trendLayer, trendMonth, type TrendFile } from "@/lib/trend";
 import { Icon } from "./icons";
 import type { Drawer } from "./TopBar";
 
 export const FIRST_YEAR = 1990;
-export const LAST_YEAR = 2025;
 
 interface Props {
   layer: string;
@@ -86,6 +85,7 @@ export function BottomBar({ layer, onLayer, kind, onKind, metric, series, palett
 
 function Legend({ metric, kind, series, palette, year, price, onPrice }: Pick<Props, "price" | "onPrice"> & { metric: Metric; kind: Kind; series: Series | null | undefined; palette: PaletteName; year: number }) {
   const stops = stopsFor(metric, kind);
+  const shown = metric.id === "pe" && series ? Object.keys(series.values).flatMap((id) => pointAt(series, id, year)?.year ?? []) : [];
   let first = Infinity;
   if (series) for (const [id, s] of Object.entries(series.values)) if (id.startsWith("US-") === (kind === "state")) first = Math.min(first, s[0][0]);
   return (
@@ -105,7 +105,7 @@ function Legend({ metric, kind, series, palette, year, price, onPrice }: Pick<Pr
                     <div role="group" aria-label="Show stocks that are" className="mt-1.5 flex rounded-md bg-white/5 p-0.5 text-xs">
                       {[null, ...PRICES].map((p) => <button key={p} type="button" aria-pressed={price === p} onClick={() => onPrice(p)} className="min-h-8 flex-1 rounded text-mute capitalize hover:text-ink aria-pressed:bg-[#24406b] aria-pressed:font-semibold aria-pressed:text-ink">{p ?? "All"}</button>)}
                     </div>
-                    <p className="mt-1 text-[10.5px] text-mute">Each is a third of the {Object.keys(series.values).filter((id) => pointAt(series, id, year)).length} countries with figures. <a href={series.country.url} target="_blank" rel="noreferrer" className="underline underline-offset-2">NYU Stern</a>, {year}. A low P/E is not a reason to buy.</p>
+                    <p className="mt-1 text-[10.5px] text-mute">Each is a third of the {shown.length} countries with figures. <a href={series.country.url} target="_blank" rel="noreferrer" className="underline underline-offset-2">NYU Stern</a>, {Math.max(...shown)}. A low P/E is not a reason to buy.</p>
                   </>
                 )}
               </>

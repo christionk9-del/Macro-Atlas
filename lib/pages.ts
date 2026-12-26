@@ -5,7 +5,7 @@ import type { Series } from "./adapters/types";
 import type { CountryProps, Kind } from "./countries";
 import economy from "./data/economy.json";
 import file from "./data/places.json";
-import { METRICS, metricById, metricsFor, pointAt, sourceOf, type Metric, type Point } from "./metrics";
+import { LAST_YEAR, METRICS, metricById, metricsFor, pointAt, sourceOf, type Metric, type Point } from "./metrics";
 import { SITE, slugOf } from "./site";
 
 // Everything the written pages share: places, figures, ranks and search details.
@@ -18,7 +18,7 @@ export const findPlace = (kind: Kind, slug: string) => peersOf(kind).find((p) =>
 export const byId = (id: string) => PLACES.find((p) => p.iso3 === id)!;
 
 /** The newest year the maps show. Each figure is the latest at or up to three years before it. */
-export const YEAR = 2025;
+export const YEAR = LAST_YEAR;
 
 const THE = /^(United |Isle of|District of|Falkland|Democratic Rep|Netherlands|Philippines|Bahamas|Gambia|Maldives|Comoros|Seychelles|Vatican)|Republic$|(Solomon|Marshall|Cayman|Cook|Faeroe|Mariana|Pitcairn|Virgin|Caicos) Islands$/;
 /** The name as it reads inside a sentence. */

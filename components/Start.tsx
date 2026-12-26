@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { Headline } from "@/lib/extras";
+import type { StartTrend } from "@/lib/marketSums";
 import { formatValue } from "@/lib/metrics";
 import { paths } from "@/lib/paths";
 import { QUESTIONS, type Question } from "@/lib/questions";
@@ -9,7 +10,7 @@ import { getJson } from "@/lib/getJson";
 import { useCountryData } from "@/lib/useCountryData";
 import { Icon } from "./icons";
 
-export interface Trend { label: string; note: string; change: number; at: string; line: number[]; iso3: string; section: string; topic?: string; item?: string }
+export type Trend = StartTrend;
 interface StartFile { news: { saved: string; items: Headline[] }; trends: Trend[] }
 const load = () => getJson(paths.start) as Promise<StartFile>;
 const signed = (v: number) => `${v > 0 ? "+" : ""}${formatValue(v, "percent")}`;

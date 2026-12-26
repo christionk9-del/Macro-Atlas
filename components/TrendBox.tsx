@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import type { Country } from "@/lib/countries";
 import { marketOf } from "@/lib/trade";
 import { BANDS, loadTrend, TREND_SOURCE, trendBand, trendColors, trendMonth, type Trend, type TrendKind } from "@/lib/trend";
-import { pointAt, priceOf } from "@/lib/metrics";
+import { LAST_YEAR, pointAt, priceOf } from "@/lib/metrics";
 import { useCountryData } from "@/lib/useCountryData";
 import { useSeries } from "@/lib/useSeries";
 
@@ -30,10 +30,10 @@ export function TrendBox({ place }: { place: Country }) {
 const WORDS = { cheap: "Cheap", average: "Average", expensive: "Expensive" };
 function Price({ iso }: { iso: string }) {
   const series = useSeries("pe");
-  const p = pointAt(series ?? undefined, iso, 2025);
+  const p = pointAt(series ?? undefined, iso, LAST_YEAR);
   return (
     <div className="border-t border-line py-2">
-      <div className="flex items-baseline justify-between gap-2"><span>Stock P/E ratio</span>{p ? <b>{p.value.toFixed(1)}, {WORDS[priceOf(series, 2025)(p.value)].toLowerCase()}</b> : <span className="text-mute">{series === undefined ? "Loading" : series === null ? "It did not load" : "No data"}</span>}</div>
+      <div className="flex items-baseline justify-between gap-2"><span>Stock P/E ratio</span>{p ? <b>{p.value.toFixed(1)}, {WORDS[priceOf(series, LAST_YEAR)(p.value)].toLowerCase()}</b> : <span className="text-mute">{series === undefined ? "Loading" : series === null ? "It did not load" : "No data"}</span>}</div>
       {p && series && <p className="text-xs text-mute">The middle value among listed companies, {p.year}, against other countries. <a href={series.country.url} target="_blank" rel="noreferrer" className="underline decoration-white/30 underline-offset-2 hover:text-ink">{series.country.name}</a></p>}
     </div>
   );

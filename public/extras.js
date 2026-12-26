@@ -36,8 +36,8 @@
   };
   const SRC = {
     fx: ["Open exchange rates (fawazahmed0)", "https://github.com/fawazahmed0/exchange-api"],
-    eia: ["US Energy Information Administration", "https://www.eia.gov"],
-    us10: ["US 10-year yield, monthly", "https://github.com/datasets/bond-yields-us-10y"],
+    eia: ["US Energy Information Administration, through FRED", "https://fred.stlouisfed.org/series/DCOILWTICO"],
+    us10: ["US 10-year yield, monthly, Federal Reserve through FRED", "https://fred.stlouisfed.org/series/GS10"],
   };
   const SERVER = "Webull";
 
@@ -188,7 +188,7 @@
     const frame = h("div", { class: "mx-tv" }, box); // the embed resizes its own container, so the height is set outside it
     return frame;
   }
-  // Currency codes by country, from the saved market file. It loads once the page is up.
+  // Currency codes by country, from the market file. It loads once the page is up.
   let codes = {};
   load("markets").then((m) => { codes = m.cur; }, () => {});
   const symbolOf = (ticker) => `${LISTED[ticker] ?? "AMEX"}:${ticker}`;
@@ -276,7 +276,7 @@
       h("p", { class: "mx-note" }, `What one US dollar costs in ${code}. When the line rises, ${code} is getting weaker.`),
       h("p", { class: "mx-src" }, "TradingView")];
   }
-  const src = (id, date) => h("span", { class: "mx-src" }, link(...SRC[id]), date ? `, saved ${day(date)}` : "");
+  const src = (id, date) => h("span", { class: "mx-src" }, link(...SRC[id]), date ? `, ${day(date)}` : "");
 
   function bonds(m, iso) {
     const out = [], cc = YIELD[iso], own = embeds && FRED[iso];
@@ -307,10 +307,10 @@
         lowIs: (x) => `${signed(x)} over the time shown`, source: src(c.src, m.com[id].at(-1)[0]) });
       const last = m.com[id].at(-1);
       box.replaceChildren(...(embeds ? [tradingView(c.tv, c.name, { instead: saved }),
-        h("p", { class: "mx-note" }, `${c.name}, US dollars ${c.unit}. TradingView shows a trading price, so it can differ from the saved figure of ${usd(last[1])}.`),
-        h("p", { class: "mx-src" }, "TradingView. Saved figure: ", src(c.src, last[0]))] : [saved()]));
+        h("p", { class: "mx-note" }, `${c.name}, US dollars ${c.unit}. TradingView shows a trading price, so it can differ from the daily figure of ${usd(last[1])}.`),
+        h("p", { class: "mx-src" }, "TradingView. Daily figure: ", src(c.src, last[0]))] : [saved()]));
       list.replaceChildren(...ids.filter((x) => x !== id).map((x) => h("button", { type: "button", class: "mx-row", onclick: () => open(x) },
-        h("span", {}, COM[x].name, h("small", {}, `${own(x) ? "A top export here. " : ""}Saved ${day(m.com[x].at(-1)[0])}`)), h("b", {}, usd(m.com[x].at(-1)[1])))));
+        h("span", {}, COM[x].name, h("small", {}, `${own(x) ? "A top export here. " : ""}${day(m.com[x].at(-1)[0])}`)), h("b", {}, usd(m.com[x].at(-1)[1])))));
     };
     open(COM[wanted] ? wanted : ids[0]);
     wanted = null;
@@ -411,7 +411,7 @@
     const box = h("section", { class: "mx-dialog glass", role: "dialog", "aria-modal": "true", "aria-label": "Alerts" },
       h("header", {}, h("h2", {}, "Alerts"), h("button", { type: "button", "aria-label": "Close alerts", onclick: () => box.close() }, "\u00d7")),
       form, list,
-      h("p", { class: "mx-note" }, "Alerts are checked when you open this site and while it stays open. They can't reach your phone when it's closed. Currencies and commodities use saved daily figures, not the live charts." + (canLive ? " Funds use live prices and need Webull." : "")));
+      h("p", { class: "mx-note" }, "Alerts are checked when you open this site and while it stays open. They can't reach your phone when it's closed. Currencies and commodities use daily figures, not the live charts." + (canLive ? " Funds use live prices and need Webull." : "")));
     box.close = () => { box.remove(); dialog = null; back?.focus?.(); };
     box.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.stopPropagation(); box.close(); } });
     document.body.append(box);

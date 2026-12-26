@@ -117,6 +117,19 @@ Rebuild its data with `node scripts/build-housing.mjs`, which reads the files in
 - Average home prices cover the US and its states, 14 European countries and the UK. Rents by home type cover the US, the UK and, for other countries in Europe, the capital city only.
 - The bull and bear maps compare a price with its own recent average (`lib/trend.ts`). They are our own sums, because TradingView does not let other sites reuse its ratings. A country's Markets drop-down opens TradingView's own rating.
 
+## Market figures that update themselves
+`lib/adapters/markets.ts` fetches these on the server, and the pages read them from `/api/markets`, `/api/trend`, `/api/start` and `/api/series/pe`. No keys and no scheduled job are needed.
+
+| Figures | Source | Checked |
+| --- | --- | --- |
+| Currencies, gold, silver | Open exchange rates (fawazahmed0) | every 6 hours |
+| Oil and gas | US Energy Information Administration, through FRED | every 6 hours |
+| Share price indexes (bull and bear map) | OECD, through FRED, new each month | every 12 hours |
+| US 10-year yield | Federal Reserve, through FRED | daily |
+| P/E ratios | NYU Stern, new each January | daily |
+
+If a source is down or sends something odd, the site keeps the saved copy in `public/data/` or `lib/data/` and shows its real date. The server logs a line starting `[markets]`. The sums are in `lib/marketSums.ts`, shared with the build scripts that write the saved copies. Headlines are still saved by hand.
+
 ## Practice trades
 `components/Trade.tsx` and `lib/trade.ts`. Nothing is bought or sold. The trade is kept in the address (`?trade=JPN.l.s.1000`: country, long or short, stocks or currency, dollars), so a link shares it.
 

@@ -3,20 +3,21 @@ import corruption from "@/lib/data/corruption.json";
 import homePrice from "@/lib/data/home-price.json";
 import homicide from "@/lib/data/homicide.json";
 import housePrices from "@/lib/data/house-prices.json";
-import pe from "@/lib/data/pe.json";
 import propertyCrime from "@/lib/data/property-crime.json";
 import rent from "@/lib/data/rent.json";
 import ruleOfLaw from "@/lib/data/rule-of-law.json";
 import violentCrime from "@/lib/data/violent-crime.json";
 import type { Metric } from "@/lib/metrics";
 import type { EconomicsAdapter, Series } from "./types";
+import { getPe } from "./markets";
 import { worldBank } from "./worldBank";
 
-const SAVED = { ...file, homicide, "violent-crime": violentCrime, "property-crime": propertyCrime, "house-prices": housePrices, "home-price": homePrice, pe, rent, corruption, "rule-of-law": ruleOfLaw } as unknown as Record<string, Series>;
+const SAVED = { ...file, homicide, "violent-crime": violentCrime, "property-crime": propertyCrime, "house-prices": housePrices, "home-price": homePrice, rent, corruption, "rule-of-law": ruleOfLaw } as unknown as Record<string, Series>;
 // Order is preference. A licensed Statista adapter goes first once you have a key and its docs.
 const economics: EconomicsAdapter[] = [worldBank];
 
 export async function getSeries(metric: Metric): Promise<Series> {
+  if (metric.id === "pe") return getPe();
   const saved = SAVED[metric.id];
   if (!metric.indicator) return saved;
   for (const adapter of economics) {

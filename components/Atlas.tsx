@@ -5,13 +5,13 @@ import { loadCountries, loadStates, type Country, type Kind } from "@/lib/countr
 import { ERA_COLORS } from "@/lib/eras";
 import { LONG, marketOf, SHORT, tap, type Leg } from "@/lib/trade";
 import { loadTrend, trendBand, trendColors, trendLayer, type TrendFile } from "@/lib/trend";
-import { bandColors, bandOf, metricById, metricsFor, NO_DATA, pointAt, priceOf, stopsFor, type PaletteName, type Price } from "@/lib/metrics";
+import { bandColors, bandOf, LAST_YEAR, metricById, metricsFor, NO_DATA, pointAt, priceOf, stopsFor, type PaletteName, type Price } from "@/lib/metrics";
 import { IS_STATIC, loadFlags } from "@/lib/paths";
 import { QUESTIONS, type EraState, type Question } from "@/lib/questions";
 import { slugOf } from "@/lib/site";
 import { useSeries } from "@/lib/useSeries";
 import { readView, writeView } from "@/lib/view";
-import { BottomBar, FIRST_YEAR, LAST_YEAR } from "./BottomBar";
+import { BottomBar, FIRST_YEAR } from "./BottomBar";
 import { CountryPanel } from "./CountryPanel";
 import { Compare, COLORS, Info, Rankings } from "./Drawers";
 import { Globe, type GlobeHandle } from "./Globe";

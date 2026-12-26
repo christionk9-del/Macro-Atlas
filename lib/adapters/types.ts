@@ -10,6 +10,8 @@ export interface Series {
   state?: SourceLink;
   /** Places the live source lacks, which keep figures from the saved file and its source. */
   filled?: { ids: string[]; source: SourceLink };
+  /** The timeline's last year stands for the newest figures, even when they are from a later year. */
+  latest?: boolean;
   /** Sources of single places, where they differ. */
   by?: Record<string, SourceLink>;
   /** Year and value, oldest first, keyed by place id. */

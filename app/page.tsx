@@ -20,7 +20,7 @@ export default function Page() {
       <link rel="stylesheet" href={stamped("extras.css")} precedence="default" />
       <Atlas intro={<Intro />} />
       {/* Markets, News and Alerts. It runs before the app starts, so it is not deferred. */}
-      <script dangerouslySetInnerHTML={{ __html: 'window.MACRO_FILES={markets:"/data/markets.json",countries:"/data/countries.geojson",economy:"/api/economy"}' }} />
+      <script dangerouslySetInnerHTML={{ __html: 'window.MACRO_FILES={markets:"/api/markets",countries:"/data/countries.geojson",economy:"/api/economy"}' }} />
       {/* eslint-disable-next-line @next/next/no-sync-scripts */}
       <script src={stamped("extras.js")} />
       <JsonLd data={{

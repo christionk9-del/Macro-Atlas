@@ -64,14 +64,17 @@ export function bandOf(stops: number[], value: number): number {
   return i === -1 ? stops.length : i;
 }
 
+/** The last year on the timeline. */
+export const LAST_YEAR = 2025;
 /** A figure still counts for a year if it is at most this many years older. */
 const MAX_AGE = 3;
 export interface Point { year: number; value: number }
 export function pointAt(series: Series | undefined, id: string, year: number): Point | null {
   const s = series?.values[id];
   if (!s) return null;
+  const upTo = series.latest && year >= LAST_YEAR ? Infinity : year;
   for (let i = s.length - 1; i >= 0; i--) {
-    if (s[i][0] <= year) return s[i][0] >= year - MAX_AGE ? { year: s[i][0], value: s[i][1] } : null;
+    if (s[i][0] <= upTo) return s[i][0] >= year - MAX_AGE ? { year: s[i][0], value: s[i][1] } : null;
   }
   return null;
 }

@@ -7,8 +7,8 @@ import history from "@/lib/data/history.json";
 import { fromFile, type HistoryRecord } from "@/lib/history";
 import { formatValue, METRICS, metricById, metricsFor, sourceOf } from "@/lib/metrics";
 import { figures, MEANING, PLACES, ranked, YEAR, type Place } from "@/lib/pages";
-import trend from "@/public/data/trend.json";
-import { BANDS, trendBand, type Trend } from "@/lib/trend";
+import { getTrend } from "@/lib/adapters/markets";
+import { BANDS, trendBand } from "@/lib/trend";
 
 export const maxDuration = 60;
 export const dynamic = "force-dynamic";
@@ -39,7 +39,6 @@ function find(name: string): Place | undefined {
 const unknown = (name: string) => `No place called "${name}". Use a country or US state name.`;
 
 function toolsFor(send: (e: Event) => void) {
-  const stocks = trend.stocks as Record<string, Trend>, currencies = trend.currencies as Record<string, Trend>;
   return [
     betaZodTool({
       name: "get_figures",
@@ -48,6 +47,7 @@ function toolsFor(send: (e: Event) => void) {
       eager_input_streaming: true,
       run: async ({ places, measures, from_year }) => {
         send({ looking: `Looking up ${places.join(", ")}` });
+        const { stocks, currencies } = (await getTrend()).data;
         const out = await Promise.all(places.map(async (name) => {
           const place = find(name);
           if (!place) return unknown(name);

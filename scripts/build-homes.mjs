@@ -3,6 +3,7 @@
 // the two scores. Nothing is estimated: a missing figure is left out, and so is any that Eurostat
 // marks as its own estimate. Behind a proxy, run with NODE_USE_ENV_PROXY=1.
 import { readFileSync, writeFileSync } from "node:fs";
+import { currencyTrends, stockTrends } from "../lib/marketSums.ts";
 
 const csv = (f) => {
   const [head, ...rows] = readFileSync(`assets/${f}`, "utf8").trim().split(/\r?\n/)
@@ -95,30 +96,9 @@ places.GBR.rent = { at: uk.month, src: "ons", cur: "£", rate: fx["£"], rateAt:
 write("public/data/homes.json", { saved, places });
 
 // ---------- bulls and bears ----------
-// Stocks: the latest month of the country's share price index against its average over ten months.
-// Currencies: today's value in dollars against its average over about forty weeks.
-const pct = (a, b) => Number(((a / b - 1) * 100).toFixed(1));
-const mean = (a) => a.reduce((s, v) => s + v, 0) / a.length;
-const stocks = {}, currencies = {};
 const shares = Object.groupBy(csv("markets/oecd-share-prices.csv"), (r) => r.country);
-const newest = Object.values(shares).map((r) => r.at(-1).month).sort().at(-1);
-for (const [c, rows] of Object.entries(shares)) {
-  const v = rows.map((r) => Number(r.index)), id = idOf(c), at = rows.at(-1).month;
-  // Every one of the last thirteen months must be there, and the last must be the newest or the one before.
-  const span = (Number(at.slice(0, 4)) - Number(rows.at(-13)?.month.slice(0, 4))) * 12 + Number(at.slice(5)) - Number(rows.at(-13)?.month.slice(5));
-  // An index that has stopped moving is no longer being updated.
-  if (!id || span !== 12 || v.at(-1) === v.at(-2) || at < newest.replace(/\d\d$/, (m) => String(m - 1).padStart(2, "0"))) continue;
-  stocks[id] = { at, off: pct(v.at(-1), mean(v.slice(-10))), year: pct(v.at(-1), v.at(-13)), series: `SPASTT01${c}M661N` };
-}
-const last = market.dates.at(-1), daysBack = (d) => (new Date(last) - new Date(d)) / 864e5;
-const weekly = market.dates.map((d, i) => [d, i]).filter(([d], i, all) => i === 0 || i === all.length - 1 || new Date(d) - new Date(all[i - 1][0]) >= 6 * 864e5);
-for (const [id, cur] of Object.entries(market.cur)) {
-  const s = market.fx[cur];
-  if (!s || cur === "USD") continue;
-  const value = weekly.filter(([d]) => daysBack(d) <= 280).map(([, i]) => (s[i] > 0 ? 1 / s[i] : null));
-  if (value.includes(null) || value.length < 35 || !(s[0] > 0)) continue;
-  currencies[id] = { at: last, code: cur, off: pct(value.at(-1), mean(value)), year: pct(1 / s.at(-1), 1 / s[0]) };
-}
+const found = stockTrends(Object.fromEntries(Object.entries(shares).map(([c, rows]) => [c, rows.map((r) => [r.month, Number(r.index)])])));
+const stocks = Object.fromEntries(Object.entries(found).filter(([c]) => idOf(c)).map(([c, t]) => [idOf(c), t])), currencies = currencyTrends(market);
 write("public/data/trend.json", { saved, from: market.dates[0], stocks, currencies });
 
 // ---------- law and corruption ----------
