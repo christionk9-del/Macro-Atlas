@@ -7,5 +7,5 @@ export const maxDuration = 60; // seconds. The first call after a quiet spell re
 
 export async function GET() {
   const { data, live } = await getStart();
-  return NextResponse.json(data, { headers: cacheFor(3 * 3600, live) });
+  return NextResponse.json(data, { headers: cacheFor(1800, live) });
 }

@@ -11,7 +11,7 @@ import { useCountryData } from "@/lib/useCountryData";
 import { Icon } from "./icons";
 
 export type Trend = StartTrend;
-interface StartFile { news: { saved: string; items: Headline[] }; trends: Trend[] }
+interface StartFile { news: { saved: string; items: Headline[]; /** Straight from official feeds. */ official?: boolean }; trends: Trend[] }
 const load = () => getJson(paths.start) as Promise<StartFile>;
 const signed = (v: number) => `${v > 0 ? "+" : ""}${formatValue(v, "percent")}`;
 const tone = (v: number) => (v < 0 ? "text-[#ff8b84]" : "text-[#5fd39a]");
@@ -93,7 +93,7 @@ function News({ saved }: { saved: StartFile["news"] }) {
     ? new Date(s).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })
     : new Date(`${s}T12:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" }));
   // Saved headlines are only called breaking while they are fresh.
-  const fresh = live || Date.now() - +new Date(`${saved.saved}T00:00:00`) < 2 * 864e5;
+  const fresh = live || !saved.official && Date.now() - +new Date(`${saved.saved}T00:00:00`) < 2 * 864e5;
   const title = (n: Headline, cls: string) => (n.url
     ? <a href={n.url} target="_blank" rel="noreferrer" className={`hover:underline ${cls}`}>{n.title}</a> : <span className={cls}>{n.title}</span>);
   return (
@@ -109,7 +109,7 @@ function News({ saved }: { saved: StartFile["news"] }) {
           <ul>
             {items.map((n) => <li key={n.title} className="border-b border-line py-2.5">{title(n, "font-medium")}<span className="block text-xs text-mute">{n.source}, {when(n.at)}</span></li>)}
           </ul>
-          <p className="mt-2.5 text-xs text-mute">{live ? "Live through your Webull connection." : `Saved ${when(saved.saved)}. Headlines are our own summaries, linked to the source.`}</p>
+          <p className="mt-2.5 text-xs text-mute">{live ? "Live through your Webull connection." : saved.official ? "The newest releases from central banks, statistics offices and the WTO, in their own words. Updates by itself through the day." : `Saved ${when(saved.saved)}. Headlines are our own summaries, linked to the source.`}</p>
           {!live && window.MacroExtras?.canLive && <button type="button" onClick={() => void goLive()} disabled={busy} className="mt-2 rounded-lg bg-[#24406b] px-3.5 py-2 text-[13px] font-semibold hover:brightness-125">{busy ? "Loading" : "Load live news from Webull"}</button>}
           {problem && <p role="status" className="mt-2 text-[13px]">{problem}</p>}
         </div>

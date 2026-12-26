@@ -7,6 +7,7 @@ import type { Trend, TrendFile } from "@/lib/trend";
 import savedMarket from "@/public/data/markets.json";
 import savedStart from "@/public/data/start.json";
 import savedTrend from "@/public/data/trend.json";
+import { getNews, type News } from "./news";
 import type { Series } from "./types";
 
 // Market figures, fetched by the server and kept for some hours. Each source stands alone: if one
@@ -123,9 +124,9 @@ export async function getTrend(): Promise<{ data: TrendFile; live: boolean }> {
 }
 
 const nameOf = (id: string) => PLACES.find((p) => p.iso3 === id)?.name ?? id;
-export async function getStart(): Promise<{ data: { news: typeof savedStart.news; trends: StartTrend[] }; live: boolean }> {
-  const { data, live } = await getMarkets();
-  return { live, data: { news: savedStart.news, trends: startTrends(data, housing as unknown as Parameters<typeof startTrends>[1], nameOf) } };
+export async function getStart(): Promise<{ data: { news: News; trends: StartTrend[] }; live: boolean }> {
+  const [{ data, live }, news] = await Promise.all([getMarkets(), getNews()]);
+  return { live: live && !!news, data: { news: news ?? savedStart.news, trends: startTrends(data, housing as unknown as Parameters<typeof startTrends>[1], nameOf) } };
 }
 
 // ---------- P/E ratios ----------

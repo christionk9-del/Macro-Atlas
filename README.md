@@ -105,7 +105,7 @@ Rebuild its data with `node scripts/build-housing.mjs`, which reads the files in
 ## The opening screen
 
 - `lib/questions.ts`: the questions at the top. Each one opens an era comparison (`components/Eras.tsx`) or a side-by-side.
-- `assets/news.json`: the saved headlines, written in our own words with a link to each source. They are labelled "Breaking news" for two days after `saved`, then "Headlines".
+- `assets/news.json`: the fallback headlines, for the demo and for when the live feeds are down, written in our own words with a link to each source. They are labelled "Breaking news" for two days after `saved`, then "Headlines".
 - `node scripts/build-start.mjs`: picks the Trends from the saved market and housing files and writes `public/data/start.json`.
 - `public/extras.js`: Markets, News, Alerts, and live headlines through the viewer's own Webull connection when opened inside Claude.
 
@@ -128,7 +128,9 @@ Rebuild its data with `node scripts/build-housing.mjs`, which reads the files in
 | US 10-year yield | Federal Reserve, through the Datasets project | daily |
 | P/E ratios | NYU Stern, new each January | daily |
 
-If a source is down or sends something odd, the site keeps the saved copy in `public/data/` or `lib/data/` and shows its real date. The server logs a line starting `[markets]`. The sums are in `lib/marketSums.ts`, shared with the build scripts that write the saved copies. Headlines are still saved by hand.
+If a source is down or sends something odd, the site keeps the saved copy in `public/data/` or `lib/data/` and shows its real date. The server logs a line starting `[markets]`. The sums are in `lib/marketSums.ts`, shared with the build scripts that write the saved copies.
+
+Headlines come from `lib/adapters/news.ts`: the public feeds of the US Federal Reserve, the US Bureau of Economic Analysis, the European Central Bank, the Bank of England, the UK Office for National Statistics and the WTO. They are read every 30 minutes and shown in the publisher's own words. `assets/news.json` is the fallback when fewer than two feeds answer.
 
 ## Practice trades
 `components/Trade.tsx` and `lib/trade.ts`. Nothing is bought or sold. The trade is kept in the address (`?trade=JPN.l.s.1000`: country, long or short, stocks or currency, dollars), so a link shares it.
