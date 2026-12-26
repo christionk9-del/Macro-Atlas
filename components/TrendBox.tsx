@@ -43,7 +43,7 @@ function Row({ kind, label, trend, symbol, name }: { kind: TrendKind; label: str
   const host = useRef<HTMLDivElement>(null);
   const [rated, setRated] = useState(false);
   const band = trend && trendBand(trend, kind);
-  const source = TREND_SOURCE[kind](trend);
+  const source = TREND_SOURCE[kind]();
   return (
     <div className="border-t border-line py-2 first-of-type:border-t-0">
       <div className="flex items-baseline justify-between gap-2"><span>{label}</span>{trend && band != null ? <b className="flex items-center gap-1.5"><i className="size-2.5 rounded-full" style={{ background: trendColors("classic")[band] }} />{BANDS[band]}</b> : <span className="text-mute">No data</span>}</div>

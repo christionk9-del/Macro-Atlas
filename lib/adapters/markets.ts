@@ -18,7 +18,6 @@ const iso = (t: number) => new Date(t).toISOString().slice(0, 10);
 async function attempt<T>(what: string, job: () => Promise<T>): Promise<T | null> {
   try { return await job(); } catch (err) { console.error(`[markets] ${what} failed:`, err instanceof Error ? err.message : err); return null; }
 }
-// FRED drops requests that do not name their app.
 const AGENT = "economy-globe/1.0";
 async function get(url: string, cache: RequestInit): Promise<Response> {
   const res = await fetch(url, { ...cache, headers: { "User-Agent": AGENT }, signal: AbortSignal.timeout(12_000) });
@@ -67,48 +66,45 @@ const currencies = unstable_cache(async (): Promise<Pick<Market, "asOf" | "dates
   return { asOf: newest.date, dates, fx, metals: { gold: line("gold"), silver: line("silver") } };
 }, ["market-currencies-1"], { revalidate: 6 * HOUR });
 
-// ---------- FRED, the St. Louis Fed's published files ----------
-/** Several series from one file. A blank, a dot or a zero means FRED has no figure. */
-async function fred(ids: string[], from: string): Promise<Record<string, [string, number][]>> {
-  const out: Record<string, [string, number][]> = {};
-  for (let i = 0; i < ids.length; i += 12) { // the most it puts in one file
-    const part = ids.slice(i, i + 12);
-    const text = await get(`https://fred.stlouisfed.org/graph/fredgraph.csv?id=${part.join()}&cosd=${part.map(() => from).join()}`, { cache: "no-store" }).then((r) => r.text());
-    const [head, ...rows] = text.trim().split(/\r?\n/).map((l) => l.split(","));
-    if (head[0] !== "observation_date") throw new Error("FRED sent something other than a data file");
-    head.slice(1).forEach((id, k) => { out[id] = rows.flatMap((r): [string, number][] => (Number(r[k + 1]) > 0 && r[0] >= from ? [[r[0], Number(r[k + 1])]] : [])); });
-  }
-  return out;
+// ---------- oil, gas and the US yield ----------
+// Open copies of the US government's files, kept current by the Datasets project. FRED has the same
+// figures but does not answer servers like Vercel's.
+async function table(file: string): Promise<[string, number][]> {
+  const text = await get(`https://raw.githubusercontent.com/datasets/${file}`, { cache: "no-store" }).then((r) => r.text());
+  return text.trim().split(/\r?\n/).slice(1).map((l) => l.split(",")).filter(([d, v]) => /^\d{4}-\d\d-\d\d$/.test(d) && Number(v) > 0).map(([d, v]) => [d, Number(v)]);
 }
 
-const ENERGY = { wti: "DCOILWTICO", brent: "DCOILBRENTEU", gas: "DHHNGSP" };
-const energy = unstable_cache(async () => {
-  const s = await fred(Object.values(ENERGY), iso(Date.now() - 385 * DAY_MS));
-  return Object.fromEntries(Object.entries(ENERGY).map(([name, id]) => {
-    const all = s[id] ?? [], end = +new Date(all.at(-1)?.[0] ?? 0);
-    // One year, every fourth trading day, counted back from the newest.
-    const year = all.filter(([d]) => end - +new Date(d) <= 368 * DAY_MS).reverse().filter((_, i) => i % 4 === 0).reverse();
-    if (year.length < 45 || year.at(-1)![0] < saved.com[name].at(-1)![0]) throw new Error(`FRED's ${id} is short or older than the saved figures`);
-    return [name, year];
-  })) as Record<keyof typeof ENERGY, [string, number][]>;
-}, ["market-energy-1"], { revalidate: 6 * HOUR });
+const ENERGY = { wti: "oil-prices/main/data/wti-daily.csv", brent: "oil-prices/main/data/brent-daily.csv", gas: "natural-gas/main/data/daily.csv" };
+const energy = unstable_cache(async () => Object.fromEntries(await Promise.all(Object.entries(ENERGY).map(async ([name, file]) => {
+  const all = await table(file), end = +new Date(all.at(-1)?.[0] ?? 0);
+  // One year, every fourth trading day, counted back from the newest.
+  const year = all.filter(([d]) => end - +new Date(d) <= 368 * DAY_MS).reverse().filter((_, i) => i % 4 === 0).reverse();
+  if (year.length < 45 || year.at(-1)![0] < saved.com[name].at(-1)![0]) throw new Error(`${file} is short or older than the saved figures`);
+  return [name, year];
+}))) as Record<keyof typeof ENERGY, [string, number][]>, ["market-energy-2"], { revalidate: 6 * HOUR });
 
 const usYield = unstable_cache(async () => {
-  const s = (await fred(["GS10"], iso(Date.now() - 5.2 * 365 * DAY_MS))).GS10?.slice(-60) ?? [];
-  if (s.length < 60 || s.at(-1)![0] < saved.us10y.at(-1)![0]) throw new Error("FRED's GS10 is short or older than the saved figures");
+  const s = (await table("bond-yields-us-10y/main/data/monthly.csv")).slice(-60);
+  if (s.length < 60 || s.at(-1)![0] < saved.us10y.at(-1)![0]) throw new Error("The US yield file is short or older than the saved figures");
   return s;
-}, ["market-yield-1"], { revalidate: 24 * HOUR });
+}, ["market-yield-2"], { revalidate: 24 * HOUR });
 
-const SHARES = "AT AU BE BR CA CH CL CN CZ DE DK ES FI FR GB GR HU ID IE IL IN IT JP KR MX NL NO NZ PL PT RU SE TR US ZA".split(" ");
-// Two small Australian territories share its two letters.
-const idOf = new Map(PLACES.filter((p) => p.kind === "country" && p.iso2 && p.iso3 !== "ATC" && p.iso3 !== "IOA").map((p) => [p.iso2!.toUpperCase(), p.iso3]));
+// ---------- share prices ----------
+const onMap = new Set(PLACES.filter((p) => p.kind === "country").map((p) => p.iso3));
 const stocks = unstable_cache(async (): Promise<Record<string, Trend>> => {
-  const s = await fred(SHARES.map((c) => `SPASTT01${c}M661N`), iso(Date.now() - 800 * DAY_MS));
-  const found = stockTrends(Object.fromEntries(SHARES.map((c) => [c, (s[`SPASTT01${c}M661N`] ?? []).map(([d, v]): [string, number] => [d.slice(0, 7), v])])));
-  const out = Object.fromEntries(Object.entries(found).flatMap(([c, t]) => (idOf.has(c) ? [[idOf.get(c)!, t]] : [])));
+  const from = iso(Date.now() - 800 * DAY_MS).slice(0, 7);
+  const text = await get(`https://sdmx.oecd.org/public/rest/data/OECD.SDD.STES,DSD_STES@DF_FINMARK,4.0/.M.SHARE......?startPeriod=${from}&dimensionAtObservation=AllDimensions&format=csvfile`, { cache: "no-store" }).then((r) => r.text());
+  const [head, ...rows] = text.trim().split(/\r?\n/).map((l) => l.split(","));
+  const [area, month, value] = ["REF_AREA", "TIME_PERIOD", "OBS_VALUE"].map((c) => head.indexOf(c));
+  if (Math.min(area, month, value) < 0) throw new Error("The OECD's file has changed its columns");
+  const shares: Record<string, [string, number][]> = {};
+  // A zero means the OECD has no figure.
+  for (const r of rows) if (onMap.has(r[area]) && Number(r[value]) > 0) (shares[r[area]] ??= []).push([r[month], Number(r[value])]);
+  for (const s of Object.values(shares)) s.sort((a, b) => a[0].localeCompare(b[0]));
+  const out = stockTrends(shares);
   if (Object.keys(out).length < 20) throw new Error(`Only ${Object.keys(out).length} share indexes`);
   return out;
-}, ["market-stocks-1"], { revalidate: 12 * HOUR });
+}, ["market-stocks-2"], { revalidate: 12 * HOUR });
 
 // ---------- what the pages ask for ----------
 /** `live` is false when any part had to come from the saved copy. */

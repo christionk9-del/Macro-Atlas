@@ -21,7 +21,7 @@ const pct = (a: number, b: number) => Number(((a / b - 1) * 100).toFixed(1));
 const mean = (a: number[]) => a.reduce((s, v) => s + v, 0) / a.length;
 const monthNo = (m: string) => Number(m.slice(0, 4)) * 12 + Number(m.slice(5, 7));
 
-/** Stocks: the latest month of a country's share price index against its average over ten months. Keyed by two-letter code. */
+/** Stocks: the latest month of a country's share price index against its average over ten months. Keyed as given. */
 export function stockTrends(shares: Record<string, [month: string, index: number][]>): Record<string, Trend> {
   const out: Record<string, Trend> = {};
   const newest = Math.max(...Object.values(shares).map((r) => (r.length ? monthNo(r.at(-1)![0]) : 0)));
@@ -31,7 +31,9 @@ export function stockTrends(shares: Record<string, [month: string, index: number
     // Every one of the last thirteen months must be there, and the last must be the newest or the one before.
     // An index that has stopped moving is no longer being updated.
     if (monthNo(at) - monthNo(rows.at(-13)![0]) !== 12 || monthNo(at) < newest - 1 || v.at(-1) === v.at(-2)) continue;
-    out[code] = { at, off: pct(v.at(-1)!, mean(v.slice(-10))), year: pct(v.at(-1)!, v.at(-13)!), series: `SPASTT01${code}M661N` };
+    // A national index hardly ever moves 30% in a month, so a jump like that is held back as a likely slip in the data.
+    if (v.slice(-12).some((x, i) => Math.abs(x / v.at(i - 13)! - 1) > 0.3)) continue;
+    out[code] = { at, off: pct(v.at(-1)!, mean(v.slice(-10))), year: pct(v.at(-1)!, v.at(-13)!) };
   }
   return out;
 }

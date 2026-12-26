@@ -36,8 +36,8 @@
   };
   const SRC = {
     fx: ["Open exchange rates (fawazahmed0)", "https://github.com/fawazahmed0/exchange-api"],
-    eia: ["US Energy Information Administration, through FRED", "https://fred.stlouisfed.org/series/DCOILWTICO"],
-    us10: ["US 10-year yield, monthly, Federal Reserve through FRED", "https://fred.stlouisfed.org/series/GS10"],
+    eia: ["US Energy Information Administration", "https://www.eia.gov"],
+    us10: ["US 10-year yield, monthly, Federal Reserve", "https://github.com/datasets/bond-yields-us-10y"],
   };
   const SERVER = "Webull";
 

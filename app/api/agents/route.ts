@@ -58,7 +58,7 @@ function toolsFor(send: (e: Event) => void) {
             return row ? `${m.label}: ${formatValue(row.point.value, m.format)} in ${row.point.year} (${source})${past.length ? `. By year: ${past.map(([y, v]) => `${y} ${formatValue(v, m.format)}`).join(", ")}` : ""}` : `${m.label}: No data`;
           }));
           const mood = ([["Stocks", "stocks", stocks[place.iso3]], ["Currency", "currencies", currencies[place.iso3]]] as const)
-            .flatMap(([label, kind, t]) => (t ? [`${label}: ${BANDS[trendBand(t, kind)]}, ${t.off}% from its recent average, ${t.year}% in a year, ${t.at} (${kind === "stocks" ? "OECD through FRED" : "open exchange rates"})`] : []));
+            .flatMap(([label, kind, t]) => (t ? [`${label}: ${BANDS[trendBand(t, kind)]}, ${t.off}% from its recent average, ${t.year}% in a year, ${t.at} (${kind === "stocks" ? "OECD" : "open exchange rates"})`] : []));
           return [`## ${place.name}`, ...lines, ...(measures?.length ? [] : mood)].join("\n");
         }));
         return out.join("\n\n");

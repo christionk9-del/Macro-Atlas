@@ -123,9 +123,9 @@ Rebuild its data with `node scripts/build-housing.mjs`, which reads the files in
 | Figures | Source | Checked |
 | --- | --- | --- |
 | Currencies, gold, silver | Open exchange rates (fawazahmed0) | every 6 hours |
-| Oil and gas | US Energy Information Administration, through FRED | every 6 hours |
-| Share price indexes (bull and bear map) | OECD, through FRED, new each month | every 12 hours |
-| US 10-year yield | Federal Reserve, through FRED | daily |
+| Oil and gas | US Energy Information Administration, through the Datasets project on GitHub | every 6 hours |
+| Share price indexes (bull and bear map) | OECD data service, new each month | every 12 hours |
+| US 10-year yield | Federal Reserve, through the Datasets project | daily |
 | P/E ratios | NYU Stern, new each January | daily |
 
 If a source is down or sends something odd, the site keeps the saved copy in `public/data/` or `lib/data/` and shows its real date. The server logs a line starting `[markets]`. The sums are in `lib/marketSums.ts`, shared with the build scripts that write the saved copies. Headlines are still saved by hand.

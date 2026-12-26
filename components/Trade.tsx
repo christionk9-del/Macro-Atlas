@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import type { Country } from "@/lib/countries";
 import type { PaletteName } from "@/lib/metrics";
 import { clean, gainOf, LONG, marketOf, MAX_LEGS, moveOf, SHORT, START_AMOUNT, type Leg } from "@/lib/trade";
-import { loadTrend, trendMonth, type TrendFile } from "@/lib/trend";
+import { loadTrend, TREND_SOURCE, trendMonth, type TrendFile } from "@/lib/trend";
 import { Flag } from "./CountryPanel";
 import { CompareRow, Shell } from "./Drawers";
 import { Icon } from "./icons";
@@ -85,7 +85,7 @@ export function Trade({ places, legs, onLegs, onTap, year, palette, onAsk, onClo
                 {missing.length > 0 && <p className="mt-1 text-[13px]">Left out, no data: {list(missing)}.</p>}
                 <p className="mt-2 text-xs text-mute">
                   Amount times the year&rsquo;s change, before costs and dividends.
-                  {known.some((k) => k.leg.kind === "stocks") && <> Stocks use each country&rsquo;s share price index in its own currency (<a className="underline underline-offset-2" href="https://fred.stlouisfed.org/series/SPASTT01USM661N" target="_blank" rel="noreferrer">OECD, through FRED</a>), so the fund itself will differ.</>}
+                  {known.some((k) => k.leg.kind === "stocks") && <> Stocks use each country&rsquo;s share price index in its own currency (<a className="underline underline-offset-2" href={TREND_SOURCE.stocks().url} target="_blank" rel="noreferrer">OECD</a>), so the fund itself will differ.</>}
                   {known.some((k) => k.leg.kind === "currency") && <> Currencies use <a className="underline underline-offset-2" href="https://github.com/fawazahmed0/exchange-api" target="_blank" rel="noreferrer">open exchange rates</a> from {trendMonth(trend!.from)}.</>}
                   {" "}The past does not tell you what comes next.
                 </p>

@@ -3,7 +3,7 @@ import { paths } from "./paths";
 import { getJson } from "./getJson";
 
 // The bull and bear maps: how far a price is above or below its own recent average.
-export interface Trend { at: string; /** Percent above or below the average. */ off: number; /** Change in a year, percent. */ year: number; code?: string; series?: string }
+export interface Trend { at: string; /** Percent above or below the average. */ off: number; /** Change in a year, percent. */ year: number; code?: string }
 export interface TrendFile { saved: string; from: string; stocks: Record<string, Trend>; currencies: Record<string, Trend> }
 export type TrendKind = "stocks" | "currencies";
 
@@ -30,7 +30,7 @@ export function trendBand(t: Trend, kind: TrendKind): number {
 export const trendMonth = (at: string) => (at.length > 7
   ? new Date(`${at}T12:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })
   : new Date(`${at}-15T12:00:00`).toLocaleDateString("en-US", { month: "short", year: "numeric" }));
-export const TREND_SOURCE: Record<TrendKind, (t?: Trend) => { name: string; url: string }> = {
-  stocks: (t) => ({ name: "OECD share prices, through FRED", url: `https://fred.stlouisfed.org/series/${t?.series ?? "SPASTT01USM661N"}` }),
+export const TREND_SOURCE: Record<TrendKind, () => { name: string; url: string }> = {
+  stocks: () => ({ name: "OECD share prices", url: "https://data-explorer.oecd.org/vis?df[ds]=dsDisseminateFinalDMZ&df[id]=DSD_STES%40DF_FINMARK&df[ag]=OECD.SDD.STES" }),
   currencies: () => ({ name: "Open exchange rates (fawazahmed0)", url: "https://github.com/fawazahmed0/exchange-api" }),
 };

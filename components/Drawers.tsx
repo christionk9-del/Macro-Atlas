@@ -174,7 +174,7 @@ export function Info({ palette, onPalette, spin, onSpin, onClose }: { palette: P
           <li>Average home prices: Census Bureau (US), Eurostat (Europe) and HM Land Registry (UK). Rents: Census Bureau, Eurostat (capital cities) and the Office for National Statistics (UK).</li>
           <li><a className={link} href="https://www.worldbank.org/en/publication/worldwide-governance-indicators" target="_blank" rel="noreferrer">Worldwide Governance Indicators</a>: rule of law and control of corruption (World Bank).</li>
           <li><a className={link} href="https://pages.stern.nyu.edu/~adamodar/" target="_blank" rel="noreferrer">Aswath Damodaran, NYU Stern</a>: typical price-to-earnings ratio of listed companies by country.</li>
-          <li>Bull and bear maps: worked out here from OECD share prices (through FRED) and open exchange rates. They are not TradingView&rsquo;s ratings, which it does not let other sites color a map with. Open a country&rsquo;s Markets to see those.</li>
+          <li>Bull and bear maps: worked out here from OECD share prices and open exchange rates. They are not TradingView&rsquo;s ratings, which it does not let other sites color a map with. Open a country&rsquo;s Markets to see those.</li>
           <li>Earth pictures: NASA, Copernicus Sentinel-2 by EOX (2016, about 10 m a pixel) and, in the US, aerial photographs from the US Geological Survey. Mountains are from the open Terrain Tiles on AWS. They are not live.</li>
         </ul>
         <label className="flex cursor-pointer items-center justify-between border-t border-line pt-3">Color-blind safe maps
