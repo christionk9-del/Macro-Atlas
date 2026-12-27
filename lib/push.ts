@@ -28,12 +28,12 @@ export const MAX_ALERTS = 20;
 const MAX_DEVICES = 5000;
 const market = savedMarket as unknown as Market;
 /** Only the browser makers' own notification services, so nobody can point this server at another address. */
-const SERVICES = [/^web\.push\.apple\.com$/, /^fcm\.googleapis\.com$/, /^updates\.push\.services\.mozilla\.com$/, /^[a-z0-9-]+\.notify\.windows\.com$/];
+const SERVICES = [/^([a-z0-9-]+\.)+push\.apple\.com$/, /^fcm\.googleapis\.com$/, /^updates\.push\.services\.mozilla\.com$/, /^[a-z0-9-]+\.notify\.windows\.com$/];
 const address = z.string().max(1000).refine((s) => {
   try { const u = new URL(s); return u.protocol === "https:" && !u.port && !u.username && SERVICES.some((ok) => ok.test(u.hostname)); } catch { return false; }
 });
 const b64 = (min: number, max: number) => z.string().min(min).max(max).regex(/^[\w-]+=*$/);
-const hitShape = z.object({ value: z.number().positive(), at: z.number().positive() });
+const hitShape = z.object({ value: z.number().positive(), at: z.number().positive(), on: z.string().regex(/^\d{4}-\d\d-\d\d$/).optional() });
 const alertShape = z.object({
   id: z.number().int().positive(), kind: z.enum(["fx", "com"]), key: z.string().max(8), dir: z.enum(["above", "below"]), target: z.number().positive(), hit: hitShape.nullable(),
 }).refine((a) => Object.hasOwn(a.kind === "fx" ? market.fx : market.com, a.key));
@@ -136,7 +136,7 @@ export async function checkAll(m: Market): Promise<{ devices: number; sent: numb
       const result = await send(device.subscription, noteFor(a, p));
       if (result === "gone") return forget();
       // One that failed stays open, so tomorrow's check tries again.
-      if (result === "sent") { reached.set(a.id, { value: p.value, at: now }); count.sent++; } else count.failed++;
+      if (result === "sent") { reached.set(a.id, { value: p.value, at: now, on: p.date }); count.sent++; } else count.failed++;
     }
     if (!reached.size) return;
     // The list may have changed meanwhile, so only the marks are added to the newest one.

@@ -277,7 +277,7 @@ export function Atlas({ intro }: { intro?: React.ReactNode }) {
 
       {ready && !drawer && <div className={place ? "max-md:hidden" : ""}><Start onAsk={ask} onTrend={follow} trends={!place} /></div>}
 
-      <TopBar agents={agents} places={everywhere} onPick={(c) => choose(c)} onHome={goHome} drawer={drawer} onDrawer={openDrawer} />
+      <TopBar place={place} agents={agents} places={everywhere} onPick={(c) => choose(c)} onHome={goHome} drawer={drawer} onDrawer={openDrawer} />
 
       <div className={place || question || drawer === "trade" || drawer === "agents" ? "max-md:hidden" : ""}>
         <BottomBar layer={layer} onLayer={(l) => { setPlaying(false); setLayer(l); }} kind={kind} onKind={pickKind} metric={metric} series={series}

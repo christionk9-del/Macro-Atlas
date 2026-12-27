@@ -74,7 +74,7 @@
 
   // ---------- data ----------
   const files = {};
-  const read = (name) => fetch(window.MACRO_FILES?.[name] ?? `./data/${name}.json`)
+  const read = (name, how) => fetch(window.MACRO_FILES?.[name] ?? `./data/${name}.json`, how)
     .then((r) => { if (!r.ok) throw Error(r.status); return r.json(); });
   const load = (name) => files[name] ??= read(name).catch((e) => { delete files[name]; throw e; });
   const zip = (m, code) => m.dates.map((d, i) => [d, m.fx[code]?.[i]]).filter((p) => p[1] != null);
@@ -355,9 +355,12 @@
   }
 
   // ---------- Alerts ----------
-  // Saved as {id, kind: "fx"|"etf"|"com", key, dir: "above"|"below", target, hit: null | {value, at}}
+  // Saved as {id, kind: "fx"|"etf"|"com", key, dir: "above"|"below", target, hit: null | {value, at, on}}. "at" is when it was noticed, "on" the day of the figure.
   let alerts = store.get("alerts", []);
-  if (!Array.isArray(alerts)) alerts = [];
+  // Anything that is not a whole alert is dropped, so a bad one can't stop the list from opening.
+  const good = (v) => Number.isFinite(v) && v > 0;
+  alerts = (Array.isArray(alerts) ? alerts : []).filter((a) => a && good(a.id) && good(a.target) && typeof a.key === "string" && ["fx", "etf", "com"].includes(a.kind) && ["above", "below"].includes(a.dir))
+    .map((a) => ({ ...a, hit: good(a.hit?.value) && good(a.hit.at) ? a.hit : null }));
   let saved = true;
   const save = () => { saved = store.set("alerts", alerts); badge(); void sync(); };
   const label = (a) => a.kind === "fx" ? `1 USD in ${a.key}` : a.kind === "com" ? COM[a.key]?.name ?? a.key : `${a.key} fund`;
@@ -390,8 +393,9 @@
   const sync = () => !push || !canPush ? line : line = line.then(async () => {
     if (!push) return;
     try {
-      const sub = await address();
-      if (!sub || Notification.permission !== "granted") { push = false; store.set("push", false); } else await sendList(sub);
+      if (Notification.permission !== "granted") { push = false; store.set("push", false); return dialog?.refresh(); }
+      // Browsers sometimes drop the address. While notifications are still allowed, a new one is asked for.
+      await sendList(await address() ?? await subscribe((await (await fetch("/api/push")).json()).key));
       late = false;
     } catch { late = true; }
     dialog?.refresh();
@@ -400,7 +404,7 @@
   /** The part of the Alerts box that turns phone alerts on and off. Empty where the server has them switched off. */
   function phone(where, repaint) {
     const say = h("p", { class: "mx-note", role: "status" });
-    const about = "Once a day the site checks your alerts and sends a notification for any that are reached. It keeps your alerts and this device's notification address, and deletes them when you turn this off.";
+    const about = "Once a day the site checks your alerts and sends a notification for any that are reached. It uses daily prices, so a quick spike can be missed. It keeps your alerts and this device's notification address, and deletes them when you turn this off.";
     const draw = (key) => {
       if (!canPush) return where.replaceChildren(h("h3", {}, "Phone alerts"), h("p", { class: "mx-note" }, onApple
         ? "To get alerts when the site is closed, add it to your Home Screen: tap Share, then Add to Home Screen. Open it from there and come back to this box. Alerts you set in Safari do not carry over."
@@ -408,7 +412,8 @@
       const button = h("button", { type: "button", class: "mx-btn", onclick: async () => {
         button.disabled = true; say.textContent = "Working";
         try { await (push ? turnOff() : turnOn(key)); say.textContent = push ? "On. A first notification is on its way." : "Off, and deleted from the server."; } catch (e) { say.textContent = e.message; }
-        button.disabled = false; button.textContent = push ? "Turn off phone alerts" : "Turn on phone alerts";
+        button.disabled = false; if (document.activeElement === document.body) button.focus();
+        button.textContent = push ? "Turn off phone alerts" : "Turn on phone alerts";
         repaint();
       } }, push ? "Turn off phone alerts" : "Turn on phone alerts");
       where.replaceChildren(h("h3", {}, "Phone alerts"), h("p", { class: "mx-note" }, about), button, say);
@@ -419,12 +424,15 @@
       draw(s.key);
     }).catch(() => where.replaceChildren(h("p", { class: "mx-note" }, push ? "Phone alerts are not answering right now. Try again later." : CLOSED)));
   }
+  async function subscribe(key) {
+    await navigator.serviceWorker.register("/sw.js");
+    const at = (await navigator.serviceWorker.ready).pushManager;
+    return await at.getSubscription() ?? at.subscribe({ userVisibleOnly: true, applicationServerKey: bytes(key) });
+  }
   async function turnOn(key) {
     // Asked first: an iPhone allows the question only straight after a tap.
     if (await Notification.requestPermission() !== "granted") throw Error("Notifications are blocked for this site. Allow them in your phone or browser settings, then try again.");
-    await navigator.serviceWorker.register("/sw.js");
-    const at = (await navigator.serviceWorker.ready).pushManager;
-    const sub = await at.getSubscription() ?? await at.subscribe({ userVisibleOnly: true, applicationServerKey: bytes(key) }).catch(() => { throw Error("This browser could not turn on notifications."); });
+    const sub = await subscribe(key).catch(() => { throw Error("This browser could not turn on notifications."); });
     try { await sendList(sub); } catch (e) { await sub.unsubscribe().catch(() => {}); throw e; }
     push = true; late = false; store.set("push", true);
   }
@@ -438,35 +446,46 @@
     const n = alerts.filter((a) => a.hit).length;
     document.documentElement.toggleAttribute("data-alert", n > 0);
   }
+  let market0 = null; // the newest figures seen, for telling when one is missing
+  /** The newest figure for each alert, as {value, on}. */
   async function values(list) {
     const out = new Map(), m = await load("markets").catch(() => null);
+    market0 = m ?? market0;
     for (const a of list) {
-      const v = a.kind === "fx" ? m?.fx[a.key]?.at(-1) : a.kind === "com" ? m?.com[a.key]?.at(-1)[1] : null;
-      if (v != null) out.set(a.kind + a.key, v);
+      const [on, value] = a.kind === "fx" ? [m?.asOf, m?.fx[a.key]?.at(-1)] : a.kind === "com" ? m?.com[a.key]?.at(-1) ?? [] : [];
+      if (value != null) out.set(a.kind + a.key, { value, on });
     }
     const syms = [...new Set(list.filter((a) => a.kind === "etf").map((a) => a.key))];
     if (syms.length && live) {
       const q = await snapshot(syms).catch(() => ({}));
-      for (const s of syms) if (q[s]) out.set("etf" + s, +q[s].price);
+      for (const s of syms) if (q[s]) out.set("etf" + s, { value: +q[s].price, on: new Date().toLocaleDateString("en-CA") });
     }
     return out;
   }
+  const from = (a) => (a.kind === "etf" ? "Webull" : a.kind === "fx" || COM[a.key]?.src === "fx" ? "open exchange rates" : "US EIA");
+  const dated = (a, p) => `${show(a, p.value)} (${from(a)}, ${day(p.on)})`;
   // A page left open asks for new figures every half hour. If that fails, it keeps the ones it has.
   let asked = Date.now();
   async function renew() {
     if (Date.now() - asked < 30 * 60000) return;
     asked = Date.now();
-    const next = await read("markets").catch(() => null);
+    const next = await read("markets", { cache: "no-cache" }).catch(() => null);
     if (next) files.markets = Promise.resolve(next);
   }
+  let checking = false, again = false;
+  /** One at a time. A call that comes meanwhile runs once more at the end, so a new alert is not missed. */
   async function check() {
+    if (checking) { again = true; return; }
+    checking = true;
+    try { do { again = false; await checkOnce(); } while (again); } finally { checking = false; }
+  }
+  async function checkOnce() {
     if (!alerts.some((a) => !a.hit)) return;
     await renew();
-    const open = alerts.filter((a) => !a.hit); // the list may have changed while waiting
-    const now = await values(open), fresh = [];
-    for (const a of open) {
-      const v = now.get(a.kind + a.key);
-      if (v != null && (a.dir === "above" ? v >= a.target : v <= a.target)) { a.hit = { value: v, at: Date.now() }; fresh.push(a); }
+    const now = await values(alerts.filter((a) => !a.hit)), fresh = [];
+    for (const a of alerts) { // read again after waiting: one may have been deleted, or marked by the phone's list
+      const p = a.hit ? null : now.get(a.kind + a.key);
+      if (p && (a.dir === "above" ? p.value >= a.target : p.value <= a.target)) { a.hit = { ...p, at: Date.now() }; fresh.push(a); }
     }
     if (!fresh.length) return;
     save();
@@ -477,42 +496,75 @@
     document.querySelector(".mx-banner")?.remove();
     const a = list[0];
     const b = h("div", { class: "mx-banner", role: "status" },
-      h("span", {}, `${label(a)} is ${a.dir} ${show(a, a.target)}, now ${show(a, a.hit.value)}.`, list.length > 1 ? ` ${list.length - 1} more alert${list.length > 2 ? "s" : ""} reached.` : ""),
+      h("span", {}, `${label(a)} is ${a.dir} ${show(a, a.target)}, now ${dated(a, a.hit)}.`, list.length > 1 ? ` ${list.length - 1} more alert${list.length > 2 ? "s" : ""} reached.` : ""),
       h("button", { type: "button", onclick: () => { b.remove(); openAlerts(); } }, "View"),
       h("button", { type: "button", "aria-label": "Dismiss", onclick: () => b.remove() }, "\u00d7"));
     document.body.append(b);
   }
 
-  let dialog = null;
+  /**
+   * A typed price, or NaN. Phones in much of the world type 1,08 for 1.08. A single comma or point before
+   * exactly three digits can mean either, so the reading nearer to today's price is taken.
+   */
+  function price(text, now) {
+    const t = text.replace(/[$\s']/g, "");
+    let v = NaN;
+    const either = t.match(/^([1-9]\d{0,2})[.,](\d{3})$/);
+    if (either && now) {
+      const [small, big] = [Number(`${either[1]}.${either[2]}`), Number(either[1] + either[2])], far = (x) => Math.abs(Math.log(x / now));
+      v = far(small) < far(big) ? small : big;
+    } else if (/^\d{1,3}(,\d{3})+(\.\d*)?$/.test(t) && !/^0/.test(t)) v = Number(t.replace(/,/g, ""));
+    else if (/^\d{1,3}(\.\d{3})+,\d*$|^\d{1,3}(\.\d{3}){2,}$/.test(t)) v = Number(t.replace(/\./g, "").replace(",", "."));
+    else if (/^(\d+[.,]?\d*|[.,]\d+)$/.test(t)) v = Number(t.replace(",", "."));
+    return good(v) ? v : NaN;
+  }
+
+  let dialog = null, opener = null;
   async function openAlerts(place) {
+    // The bell that opened the box also closes it.
+    if (dialog && opener === document.activeElement) return dialog.close();
+    const back = dialog?.contains(document.activeElement) ? opener : document.activeElement;
     dialog?.remove();
-    const back = document.activeElement;
+    opener = back;
     const list = h("div"), form = h("form", { class: "mx-form" }), away = h("div", { class: "mx-away" });
     const box = h("section", { class: "mx-dialog glass", role: "dialog", "aria-modal": "true", "aria-label": "Alerts" },
       h("header", {}, h("h2", {}, "Alerts"), h("button", { type: "button", "aria-label": "Close alerts", onclick: () => box.close() }, "\u00d7")),
       form, list, embeds ? away : h("p", { class: "mx-note" }, CLOSED),
       h("p", { class: "mx-note" }, "Alerts are checked when you open this site and while it stays open. Currencies and commodities use daily figures, not the live charts." + (canLive ? " Funds use live prices and need Webull." : "")));
     box.close = () => { box.remove(); dialog = null; back?.focus?.(); };
-    box.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.stopPropagation(); box.close(); } });
+    box.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.stopPropagation(); box.close(); }
+      if (e.key !== "Tab") return;
+      // Tab stays inside while the box is open.
+      const stops = [...box.querySelectorAll("button, select, input, a[href]")].filter((x) => !x.disabled && x.getClientRects().length);
+      const [first, last] = [stops[0], stops.at(-1)];
+      if (e.shiftKey ? document.activeElement === first : document.activeElement === last) { e.preventDefault(); (e.shiftKey ? last : first).focus(); }
+    });
     document.body.append(box);
     dialog = box;
+    const shut = box.querySelector("header button");
+    shut.focus({ preventScroll: true });
     const paint = box.refresh = () => {
+      const held = [...list.querySelectorAll("button")].indexOf(document.activeElement);
       list.replaceChildren(
         ...(alerts.length ? alerts.map((a) => h("div", { class: "mx-alert" + (a.hit ? " hit" : "") },
           h("span", {}, `${label(a)} ${a.dir} ${show(a, a.target)}`,
-            h("small", {}, a.hit ? `Reached ${show(a, a.hit.value)} on ${new Date(a.hit.at).toLocaleDateString("en-US", { month: "short", day: "numeric" })}`
+            h("small", {}, a.hit ? `Reached ${a.hit.on ? dated(a, a.hit) : `${show(a, a.hit.value)}, noticed ${day(new Date(a.hit.at).toISOString())}`}`
+              : market0 && !(a.kind === "fx" ? market0.fx[a.key]?.length : a.kind === "com" ? market0.com[a.key]?.length : true) ? "No data for this right now, so it can't be checked"
               : a.kind === "etf" && !live ? "Waiting for live data to be turned on" : "Watching")),
           h("button", { type: "button", "aria-label": `Delete alert: ${label(a)}`, onclick: () => { alerts = alerts.filter((x) => x !== a); save(); paint(); } }, "Delete")))
           : [h("p", { class: "mx-note" }, "No alerts yet.")]),
         late ? h("p", { class: "mx-note" }, "Your latest changes have not reached phone alerts yet. The site tries again when you next open it.") : "",
         saved ? "" : h("p", { class: "mx-note" }, "This browser is blocking storage, so alerts last only until you close the page."),
         !live && alerts.some((a) => a.kind === "etf") ? goLive(() => { paint(); check(); }) : "");
+      // Redrawing removes the button in use, so the keyboard moves to the one in its place, or to Close.
+      if (held >= 0) { const left = list.querySelectorAll("button"); (left[Math.min(held, left.length - 1)] ?? shut).focus(); }
     };
     paint();
     if (embeds) phone(away, paint);
 
-    const [m, places] = await Promise.all([load("markets").catch(() => null), load("countries").catch(() => null)]);
+    const [m, places] = await Promise.all([load("markets").catch(() => null), canLive ? load("countries").catch(() => null) : null]); // only the stock funds need country names
     if (dialog !== box) return;
+    if (m) { market0 = m; paint(); }
     if (!m) return form.append(h("p", {}, "Market data did not load, so new alerts can't be set."));
     const title = Object.fromEntries((places?.features ?? places ?? []).map((f) => f.properties ?? f).map((p) => [p.iso3, p.name]));
     const names = new Intl.DisplayNames("en", { type: "currency", fallback: "code" });
@@ -525,28 +577,30 @@
     what.value = m.fx[cur] ? "fx:" + cur : iso === "USA" && canLive ? "etf:SPY" : "fx:EUR";
     const dir = h("select", { id: "alert-dir" }, opt("above", "goes above"), opt("below", "goes below"));
     const target = h("input", { id: "alert-target", type: "text", inputmode: "decimal", autocomplete: "off", required: true });
-    const now = h("p", { class: "mx-note", "aria-live": "polite" });
+    const now = h("p", { class: "mx-note", "aria-live": "polite" }), wrong = h("p", { class: "mx-note", role: "alert" });
     const parts = () => { const [kind, key] = what.value.split(":"); return { kind, key }; };
     const hint = async () => {
       const a = parts(), pickd = what.value;
       now.textContent = a.kind === "etf" && !live ? "Turn on live data in Markets to see this price." : "";
-      const v = (await values([a])).get(a.kind + a.key);
-      if (v != null && what.value === pickd) now.textContent = `Now ${show(a, v)}`;
+      const p = (await values([a])).get(a.kind + a.key);
+      if (p && what.value === pickd) now.textContent = `Now ${dated(a, p)}`;
     };
     what.addEventListener("change", hint);
     form.append(h("label", {}, "Alert me when", what), h("div", { class: "mx-two" }, h("label", {}, "Direction", dir), h("label", {}, "Target", target)),
-      now, h("button", { type: "submit", class: "mx-btn" }, "Add alert"));
-    form.addEventListener("submit", (e) => {
+      now, wrong, h("button", { type: "submit", class: "mx-btn" }, "Add alert"));
+    form.addEventListener("submit", async (e) => {
       e.preventDefault();
-      const v = Number(target.value.replace(/[$,\s]/g, ""));
-      if (!(v > 0)) { now.textContent = "Enter a target above zero."; return target.focus(); }
-      if (alerts.length >= MAX) { now.textContent = `You can have up to ${MAX} alerts. Delete one first.`; return; }
-      alerts.push({ id: Date.now(), ...parts(), dir: dir.value, target: v, hit: null });
+      const a = parts(), text = target.value, way = dir.value;
+      const v = price(text, (await values([a])).get(a.kind + a.key)?.value);
+      if (target.value !== text) return; // sent twice, or changed meanwhile
+      wrong.textContent = Number.isNaN(v) ? "Enter a target above zero, such as 1.08 or 4,000." : alerts.length >= MAX ? `You can have up to ${MAX} alerts. Delete one first.` : "";
+      if (wrong.textContent) return target.focus();
+      alerts.push({ id: Date.now(), ...a, dir: way, target: v, hit: null });
       target.value = "";
       save(); paint(); check();
     });
     hint();
-    what.focus({ preventScroll: true });
+    if (document.activeElement === shut) what.focus({ preventScroll: true });
   }
 
   badge();
