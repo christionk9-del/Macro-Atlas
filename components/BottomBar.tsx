@@ -24,14 +24,13 @@ interface Props {
   onPlay: () => void;
   drawer: Drawer;
   onDrawer: (d: Drawer) => void;
-  agents: boolean;
   trend: TrendFile | null;
   /** The part of the P/E map to show, or null for all of it. */
   price: Price | null;
   onPrice: (p: Price | null) => void;
 }
 
-export function BottomBar({ layer, onLayer, kind, onKind, metric, series, palette, year, onYear, playing, onPlay, drawer, onDrawer, agents, trend, price, onPrice }: Props) {
+export function BottomBar({ layer, onLayer, kind, onKind, metric, series, palette, year, onYear, playing, onPlay, drawer, onDrawer, trend, price, onPrice }: Props) {
   const bulls = trendLayer(layer);
   return (
     <div className={`pointer-events-none absolute inset-x-2 bottom-2 z-10 flex flex-col items-center gap-2 md:bottom-3 md:left-[338px] ${drawer === "compare" ? "max-xl:hidden md:right-[588px]" : drawer ? "md:right-[360px]" : "md:right-3"}`}>
@@ -41,7 +40,7 @@ export function BottomBar({ layer, onLayer, kind, onKind, metric, series, palett
             <button key={k} type="button" aria-pressed={kind === k} onClick={() => onKind(k)} className="rounded-md px-3 py-1.5 text-mute hover:text-ink aria-pressed:bg-[#24406b] aria-pressed:text-ink">{label}</button>
           ))}
         </div>
-        {([["trade", "Trade"], ["agents", "Ask"]] as const).filter(([id]) => id === "trade" || agents).map(([id, label]) => (
+        {([["trade", "Trade"], ["info", "About"]] as const).filter(([id]) => id === "trade" || !IS_STATIC).map(([id, label]) => (
           <button key={id} type="button" onClick={() => onDrawer(id)} className="glass pointer-events-auto flex h-9 items-center rounded-lg px-3 text-xs font-medium md:hidden">{label}</button>
         ))}
         {!metric && !bulls && !IS_STATIC && <a href={kind === "state" ? "/us" : "/countries"} className="glass pointer-events-auto rounded-lg px-3 py-2 text-xs font-medium text-mute hover:text-ink"><span className="max-md:hidden">All </span><span className="max-md:capitalize">{kind === "state" ? "states" : "countries"}</span></a>}

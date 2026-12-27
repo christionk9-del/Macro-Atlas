@@ -362,7 +362,7 @@
   alerts = (Array.isArray(alerts) ? alerts : []).filter((a) => a && good(a.id) && good(a.target) && typeof a.key === "string" && ["fx", "etf", "com"].includes(a.kind) && ["above", "below"].includes(a.dir))
     .map((a) => ({ ...a, hit: good(a.hit?.value) && good(a.hit.at) ? a.hit : null }));
   let saved = true;
-  const save = () => { saved = store.set("alerts", alerts); badge(); void sync(); };
+  const save = () => { saved = store.set("alerts", alerts); changed(); void sync(); };
   const label = (a) => a.kind === "fx" ? `1 USD in ${a.key}` : a.kind === "com" ? COM[a.key]?.name ?? a.key : `${a.key} fund`;
   const show = (a, v) => (a.kind === "fx" ? num(v) : usd(v));
 
@@ -370,8 +370,46 @@
   const MAX = 20;
   const CLOSED = "Alerts can't reach your phone when this site is closed.";
   const canPush = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+  let push = store.get("push", false);
+  // The one switch, on the bell at the top. Off means nothing is checked, here or by the server.
+  let active = store.get("on", push || alerts.length > 0), busy = false;
+  const changed = () => dispatchEvent(new Event("macro-alerts"));
+  const setActive = (v) => { active = v; store.set("on", v); changed(); };
+  let known = null;
+  /** Whether the server can send phone alerts, and its key. */
+  const service = () => known ??= fetch("/api/push").then((r) => r.json()).catch(() => { known = null; return { on: false }; });
+  const HOME = "To get them on your phone too, add this site to your Home Screen (Share, then Add to Home Screen) and open it from there. Alerts set in Safari do not carry over.";
+  async function toggle() {
+    if (busy) return;
+    busy = true;
+    try {
+      if (active) {
+        if (push) await turnOff();
+        setActive(false);
+        toast("Alerts are off.");
+      } else {
+        setActive(true);
+        let where = "";
+        if (embeds && canPush) await turnOn().catch((e) => { where = ` They work while this site is open. ${e.message}`; });
+        else where = ` They work while this site is open.${embeds && onApple ? ` ${HOME}` : ""}`;
+        toast(`Alerts are on.${where}`, !alerts.length && !where);
+        void check();
+      }
+    } catch (e) { toast(e.message); }
+    busy = false;
+    dialog?.refresh();
+  }
+  /** A short message under the top bar, with a way to the list. */
+  function toast(text, first) {
+    document.querySelector(".mx-banner")?.remove();
+    const b = h("div", { class: "mx-banner", role: "status" }, h("span", {}, text, first ? " To set one, tap a country, then Alert." : ""),
+      alerts.length ? h("button", { type: "button", onclick: () => { b.remove(); openAlerts(); } }, `See ${alerts.length}`) : "",
+      h("button", { type: "button", "aria-label": "Dismiss", onclick: () => b.remove() }, "\u00d7"));
+    document.body.append(b);
+    setTimeout(() => { if (!b.contains(document.activeElement)) b.remove(); }, Math.max(8000, text.length * 90));
+  }
   const onApple = /iPhone|iPad/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-  let push = store.get("push", false), late = false, line = Promise.resolve();
+  let late = false, line = Promise.resolve();
   async function tell(method, body) {
     const r = await fetch("/api/push", { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
     const said = await r?.json().catch(() => null);
@@ -387,7 +425,7 @@
       const a = alerts.find((x) => x.id === b.id);
       if (b.hit && a && !a.hit) { a.hit = b.hit; marked = true; } // the phone has already been told
     }
-    if (marked) { store.set("alerts", alerts); badge(); }
+    if (marked) { store.set("alerts", alerts); changed(); }
   }
   /** One at a time, so an older list can never land on top of a newer one. */
   const sync = () => !push || !canPush ? line : line = line.then(async () => {
@@ -395,43 +433,34 @@
     try {
       if (Notification.permission !== "granted") { push = false; store.set("push", false); return dialog?.refresh(); }
       // Browsers sometimes drop the address. While notifications are still allowed, a new one is asked for.
-      await sendList(await address() ?? await subscribe((await (await fetch("/api/push")).json()).key));
+      await sendList(await address() ?? await subscribe((await service()).key));
       late = false;
     } catch { late = true; }
     dialog?.refresh();
   });
   const bytes = (key) => Uint8Array.from(atob(key.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
-  /** The part of the Alerts box that turns phone alerts on and off. Empty where the server has them switched off. */
-  function phone(where, repaint) {
+  /** The part of the Alerts box that says where alerts reach you. */
+  async function reach(where) {
+    const note = (t) => h("p", { class: "mx-note" }, t);
+    const button = (text, job) => { const b = h("button", { type: "button", class: "mx-btn", onclick: async () => { b.disabled = true; await job(); b.disabled = false; } }, text); return b; };
+    if (!active) return where.replaceChildren(note(alerts.length ? "Alerts are switched off, so none of these are being checked." : "Alerts are switched off. Adding one switches them on."), button("Turn on alerts", toggle));
+    if (push) return where.replaceChildren(note("On, and sent to this device. Once a day the site checks your alerts and notifies you of any that are reached. It uses daily prices, so a quick spike can be missed. It keeps your alerts and this device's notification address until you switch alerts off with the bell at the top."));
+    if (!(await service()).on) return where.replaceChildren(note(CLOSED));
+    if (!canPush) return where.replaceChildren(note(onApple ? HOME : "This browser can't show alerts when the site is closed."));
     const say = h("p", { class: "mx-note", role: "status" });
-    const about = "Once a day the site checks your alerts and sends a notification for any that are reached. It uses daily prices, so a quick spike can be missed. It keeps your alerts and this device's notification address, and deletes them when you turn this off.";
-    const draw = (key) => {
-      if (!canPush) return where.replaceChildren(h("h3", {}, "Phone alerts"), h("p", { class: "mx-note" }, onApple
-        ? "To get alerts when the site is closed, add it to your Home Screen: tap Share, then Add to Home Screen. Open it from there and come back to this box. Alerts you set in Safari do not carry over."
-        : "This browser can't show alerts when the site is closed."));
-      const button = h("button", { type: "button", class: "mx-btn", onclick: async () => {
-        button.disabled = true; say.textContent = "Working";
-        try { await (push ? turnOff() : turnOn(key)); say.textContent = push ? "On. A first notification is on its way." : "Off, and deleted from the server."; } catch (e) { say.textContent = e.message; }
-        button.disabled = false; if (document.activeElement === document.body) button.focus();
-        button.textContent = push ? "Turn off phone alerts" : "Turn on phone alerts";
-        repaint();
-      } }, push ? "Turn off phone alerts" : "Turn on phone alerts");
-      where.replaceChildren(h("h3", {}, "Phone alerts"), h("p", { class: "mx-note" }, about), button, say);
-    };
-    void fetch("/api/push").then((r) => r.json()).then((s) => {
-      if (!s.on) throw Error("off");
-      if (canPush) navigator.serviceWorker.register("/sw.js").catch(() => {});
-      draw(s.key);
-    }).catch(() => where.replaceChildren(h("p", { class: "mx-note" }, push ? "Phone alerts are not answering right now. Try again later." : CLOSED)));
+    where.replaceChildren(note("Get these when the site is closed too. The site checks once a day, and keeps your alerts and this device's notification address until you switch alerts off."),
+      button("Send them to this device", async () => { try { await turnOn(); dialog?.refresh(); } catch (e) { say.textContent = e.message; } }), say);
   }
   async function subscribe(key) {
     await navigator.serviceWorker.register("/sw.js");
     const at = (await navigator.serviceWorker.ready).pushManager;
     return await at.getSubscription() ?? at.subscribe({ userVisibleOnly: true, applicationServerKey: bytes(key) });
   }
-  async function turnOn(key) {
+  async function turnOn() {
     // Asked first: an iPhone allows the question only straight after a tap.
     if (await Notification.requestPermission() !== "granted") throw Error("Notifications are blocked for this site. Allow them in your phone or browser settings, then try again.");
+    const { on, key } = await service();
+    if (!on) throw Error("Phone alerts are not answering right now.");
     const sub = await subscribe(key).catch(() => { throw Error("This browser could not turn on notifications."); });
     try { await sendList(sub); } catch (e) { await sub.unsubscribe().catch(() => {}); throw e; }
     push = true; late = false; store.set("push", true);
@@ -442,10 +471,6 @@
     push = false; late = false; store.set("push", false);
   }
 
-  function badge() {
-    const n = alerts.filter((a) => a.hit).length;
-    document.documentElement.toggleAttribute("data-alert", n > 0);
-  }
   let market0 = null; // the newest figures seen, for telling when one is missing
   /** The newest figure for each alert, as {value, on}. */
   async function values(list) {
@@ -480,9 +505,10 @@
     try { do { again = false; await checkOnce(); } while (again); } finally { checking = false; }
   }
   async function checkOnce() {
-    if (!alerts.some((a) => !a.hit)) return;
+    if (!active || !alerts.some((a) => !a.hit)) return;
     await renew();
     const now = await values(alerts.filter((a) => !a.hit)), fresh = [];
+    if (!active) return; // switched off while waiting
     for (const a of alerts) { // read again after waiting: one may have been deleted, or marked by the phone's list
       const p = a.hit ? null : now.get(a.kind + a.key);
       if (p && (a.dir === "above" ? p.value >= a.target : p.value <= a.target)) { a.hit = { ...p, at: Date.now() }; fresh.push(a); }
@@ -530,7 +556,7 @@
     const box = h("section", { class: "mx-dialog glass", role: "dialog", "aria-modal": "true", "aria-label": "Alerts" },
       h("header", {}, h("h2", {}, "Alerts"), h("button", { type: "button", "aria-label": "Close alerts", onclick: () => box.close() }, "\u00d7")),
       form, list, embeds ? away : h("p", { class: "mx-note" }, CLOSED),
-      h("p", { class: "mx-note" }, "Alerts are checked when you open this site and while it stays open. Currencies and commodities use daily figures, not the live charts." + (canLive ? " Funds use live prices and need Webull." : "")));
+      h("p", { class: "mx-note" }, "Alerts are checked while this site is open. Currencies and commodities use daily figures, not the live charts." + (canLive ? " Funds use live prices and need Webull." : "")));
     box.close = () => { box.remove(); dialog = null; back?.focus?.(); };
     box.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.stopPropagation(); box.close(); }
       if (e.key !== "Tab") return;
@@ -549,7 +575,7 @@
         ...(alerts.length ? alerts.map((a) => h("div", { class: "mx-alert" + (a.hit ? " hit" : "") },
           h("span", {}, `${label(a)} ${a.dir} ${show(a, a.target)}`,
             h("small", {}, a.hit ? `Reached ${a.hit.on ? dated(a, a.hit) : `${show(a, a.hit.value)}, noticed ${day(new Date(a.hit.at).toISOString())}`}`
-              : market0 && !(a.kind === "fx" ? market0.fx[a.key]?.length : a.kind === "com" ? market0.com[a.key]?.length : true) ? "No data for this right now, so it can't be checked"
+              : market0 && !(a.kind === "fx" ? market0.fx[a.key]?.length : a.kind === "com" ? market0.com[a.key]?.length : true) ? "No data for this right now, so it can't be checked" : !active ? "Off"
               : a.kind === "etf" && !live ? "Waiting for live data to be turned on" : "Watching")),
           h("button", { type: "button", "aria-label": `Delete alert: ${label(a)}`, onclick: () => { alerts = alerts.filter((x) => x !== a); save(); paint(); } }, "Delete")))
           : [h("p", { class: "mx-note" }, "No alerts yet.")]),
@@ -557,10 +583,10 @@
         saved ? "" : h("p", { class: "mx-note" }, "This browser is blocking storage, so alerts last only until you close the page."),
         !live && alerts.some((a) => a.kind === "etf") ? goLive(() => { paint(); check(); }) : "");
       // Redrawing removes the button in use, so the keyboard moves to the one in its place, or to Close.
+      if (embeds) void reach(away);
       if (held >= 0) { const left = list.querySelectorAll("button"); (left[Math.min(held, left.length - 1)] ?? shut).focus(); }
     };
     paint();
-    if (embeds) phone(away, paint);
 
     const [m, places] = await Promise.all([load("markets").catch(() => null), canLive ? load("countries").catch(() => null) : null]); // only the stock funds need country names
     if (dialog !== box) return;
@@ -574,7 +600,7 @@
       h("optgroup", { label: "Commodities" }, Object.entries(COM).map(([k, c]) => opt("com:" + k, c.name))),
       !canLive ? "" : h("optgroup", { label: "Country stock funds" }, Object.entries(ETF).map(([k, s]) => [title[k] ?? k, s]).sort((a, b) => a[0].localeCompare(b[0])).map(([n, s]) => opt("etf:" + s, `${n} (${s})`))));
     const iso = place && home(place), cur = m.cur[iso];
-    what.value = m.fx[cur] ? "fx:" + cur : iso === "USA" && canLive ? "etf:SPY" : "fx:EUR";
+    what.value = m.fx[cur] ? "fx:" + cur : iso === "USA" && canLive ? "etf:SPY" : place ? "com:gold" : "fx:EUR";
     const dir = h("select", { id: "alert-dir" }, opt("above", "goes above"), opt("below", "goes below"));
     const target = h("input", { id: "alert-target", type: "text", inputmode: "decimal", autocomplete: "off", required: true });
     const now = h("p", { class: "mx-note", "aria-live": "polite" }), wrong = h("p", { class: "mx-note", role: "alert" });
@@ -597,14 +623,19 @@
       if (wrong.textContent) return target.focus();
       alerts.push({ id: Date.now(), ...a, dir: way, target: v, hit: null });
       target.value = "";
+      if (!active) setActive(true); // setting one means wanting it watched
       save(); paint(); check();
     });
     hint();
     if (document.activeElement === shut) what.focus({ preventScroll: true });
   }
 
-  badge();
-  setTimeout(() => sync().then(check), 2500);
+  const list = new URLSearchParams(location.search).has("alerts"); // from tapping a notification
+  setTimeout(() => {
+    if (embeds && canPush) void service();
+    void sync().then(check).then(() => { if (list) openAlerts(); });
+  }, 2500);
+  navigator.serviceWorker?.addEventListener("message", (e) => { if (e.data === "alerts") void sync().then(() => { if (!dialog) openAlerts(); }); });
   setInterval(() => { if (!document.hidden) check(); }, 60000);
 
   window.MacroExtras = {
@@ -616,6 +647,9 @@
       return () => { life.done = true; root.remove(); };
     },
     alerts: openAlerts,
+    toggleAlerts: toggle,
+    alerting: () => active,
+    watching: () => alerts.filter((a) => !a.hit).length,
     topic: (id, item) => { topic = id; wanted = item ?? null; },
     canLive,
     live: () => live,
@@ -626,4 +660,5 @@
     rating: (el, symbol) => el.replaceChildren(tradingView(symbol, `rating of ${symbol}`, { widget: "technical-analysis", options: {
       interval: "1D", width: "100%", height: "100%", isTransparent: true, symbol, showIntervalTabs: true, displayMode: "single", locale: "en", colorTheme: "dark" } })),
   };
+  changed(); // the page may have been drawn first
 }

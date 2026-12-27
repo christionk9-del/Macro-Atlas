@@ -5,6 +5,12 @@ export interface Headline { title: string; url: string | null; source: string; a
 export interface MacroExtras {
   mount: (el: HTMLElement | null, place: Country, part: string) => (() => void) | undefined;
   alerts: (place?: Country) => void;
+  /** Switches every alert on or off, and says what happened. Call it straight from a tap: phones ask for permission then. */
+  toggleAlerts: () => Promise<void>;
+  /** Whether alerts are switched on. A "macro-alerts" event on window says when this or the list changes. */
+  alerting: () => boolean;
+  /** How many alerts are still waiting for their price. */
+  watching: () => number;
   /** The country's US-listed stock fund and its currency, where it has them. */
   market: (iso3: string) => { fund: { ticker: string; symbol: string } | null; code: string | null; /** TradingView's name for the currency priced in dollars. */ pair?: string | null };
   /** False in the demo inside Claude, which blocks TradingView. */

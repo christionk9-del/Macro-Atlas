@@ -48,7 +48,7 @@ export function CountryPanel({ country, peers, year, pinned, onPin, onClose, onT
         </div>
         <button type="button" onClick={onPin} aria-pressed={pinned} aria-label={pinned ? "Let the panel follow the cursor" : `Keep ${country.name} open`}
           title={pinned ? "Pinned" : "Pin"} className={`${button} max-md:hidden ${pinned ? "text-gold" : "text-mute"}`}><Icon name="pin" className="size-[18px]" /></button>
-        <button type="button" onClick={() => window.MacroExtras?.alerts(country)} aria-label={`Set an alert for ${country.name}`} title="Set an alert" className={`${button} text-mute hover:text-ink`}><Icon name="bell" className="size-[18px]" /></button>
+        <button type="button" onClick={() => window.MacroExtras?.alerts(country)} aria-label={`Set an alert for ${country.name}`} title="Set an alert" className="flex h-9 shrink-0 items-center gap-1.5 rounded-lg px-2 text-[13px] font-medium text-mute hover:bg-white/10 hover:text-ink"><Icon name="bell" className="size-[18px]" />Alert</button>
         <button type="button" onClick={onClose} aria-label="Close panel" className={`${button} text-mute hover:text-ink`}><Icon name="close" className="size-[18px]" /></button>
       </header>
       <div className="overflow-y-auto overscroll-contain">

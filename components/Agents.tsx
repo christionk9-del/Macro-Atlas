@@ -6,18 +6,85 @@ import type { Country } from "@/lib/countries";
 import { IS_STATIC } from "@/lib/paths";
 import type { Leg } from "@/lib/trade";
 import { getJson } from "@/lib/getJson";
+import { useAlerts } from "@/lib/useAlerts";
 import { Shell } from "./Drawers";
+import { Icon, type IconName } from "./icons";
 
-/** Whether the owner has switched the assistants on. Until then nothing about them is shown. */
-export function useAgentsOn(): boolean {
-  const [on, setOn] = useState(false);
-  useEffect(() => { if (!IS_STATIC) getJson("/api/agents").then((r) => setOn((r as { on: boolean }).on), () => {}); }, []);
+/** Whether the owner has switched on the agents that use AI. Null until known. */
+export function useAgentsOn(): boolean | null {
+  const [on, setOn] = useState<boolean | null>(null);
+  useEffect(() => { if (!IS_STATIC) getJson("/api/agents").then((r) => setOn((r as { on: boolean }).on), () => setOn(false)); }, []);
   return on;
 }
 
-export function Agents({ role, onRole, legs, place, onShow, onClose }: {
-  role: string; onRole: (id: string) => void; legs: Leg[]; place: Country | null; onShow: (s: Show) => void; onClose: () => void;
-}) {
+// The agents a visitor has put away. The rest are ready.
+const KEY = "macro-atlas:agents-off";
+const readOff = (): string[] => { try { const v = JSON.parse(localStorage.getItem(KEY) ?? "[]"); return Array.isArray(v) ? v : []; } catch { return []; } };
+
+function Switch({ on, label, onClick }: { on: boolean; label: string; onClick: () => void }) {
+  return (
+    <button type="button" role="switch" aria-checked={on} aria-label={label} onClick={onClick} className="-m-2 grid h-11 w-14 shrink-0 place-items-center">
+      <span className={`flex h-6 w-10 items-center rounded-full border px-0.5 transition-colors ${on ? "justify-end border-signal bg-[#24406b]" : "justify-start border-line bg-white/5"}`}><i className={`size-[18px] rounded-full ${on ? "bg-ink" : "bg-mute"}`} /></span>
+    </button>
+  );
+}
+
+function Card({ icon, name, says, state, on, onSwitch, children }: { icon: IconName; name: string; says: string; state: string; on: boolean; /** Left out when it cannot be switched on yet. */ onSwitch?: () => void; children?: React.ReactNode }) {
+  return (
+    <li className="rounded-xl border border-line bg-white/[0.03] p-3">
+      <div className="flex items-start gap-3">
+        <span className={`grid size-10 shrink-0 place-items-center rounded-lg bg-white/5 ${on ? "text-gold" : "text-mute"}`}><Icon name={icon} /></span>
+        <div className="min-w-0 flex-1">
+          <h3 className="text-[15px] font-semibold">{name}</h3>
+          <p className="text-[13px] text-mute">{says}</p>
+        </div>
+        {onSwitch && <Switch on={on} label={name} onClick={onSwitch} />}
+      </div>
+      <div className="mt-2.5 flex min-h-9 items-center justify-between gap-3 text-[13px]"><span className="text-mute" role="status">{state}</span>{children}</div>
+    </li>
+  );
+}
+
+/** The agent hub: every agent, whether it is on, and the way in. A chosen agent opens in its place. */
+export function AgentHub({ ai, role, onRole, onClose, ...rest }: { ai: boolean | null; role: string | null; onRole: (id: string | null) => void } & Omit<Talk, "role" | "onBack">) {
+  const [off, setOff] = useState(readOff);
+  const alerts = useAlerts();
+  if (role && ai) return <Agents {...rest} role={role} onBack={() => onRole(null)} onClose={onClose} />;
+  const flip = (id: string) => {
+    const next = off.includes(id) ? off.filter((x) => x !== id) : [...off, id];
+    setOff(next);
+    try { localStorage.setItem(KEY, JSON.stringify(next)); } catch { /* kept until the page closes */ }
+  };
+  const open = "min-h-9 rounded-lg bg-[#24406b] px-4 font-semibold hover:brightness-125";
+  // First while it is the only one that works.
+  const watcher = (
+    <Card icon="bell" name="Alert watcher" says="Checks your price alerts and tells you when one is reached. The bell at the top is the same switch." on={alerts.on} onSwitch={() => void window.MacroExtras?.toggleAlerts()}
+      state={!alerts.on ? "Off" : alerts.watching ? `Watching ${alerts.watching}` : "On. Tap a country, then Alert, to set one."}>
+      {alerts.on && alerts.watching > 0 && <button type="button" onClick={() => window.MacroExtras?.alerts()} className={open}>See alerts</button>}
+    </Card>
+  );
+  return (
+    <Shell title="Agents" half onClose={onClose}>
+      <p className="mb-3 text-[13px] text-mute">{ai === false ? "More agents are on the way." : "Switch on the agents you want, then open one."}</p>
+      <ul className="space-y-2.5">
+        {!ai && watcher}
+        {ROLES.map((r) => {
+          const on = !!ai && !off.includes(r.id);
+          return (
+            <Card key={r.id} icon={r.icon} name={r.label} says={r.says} on={on} onSwitch={ai ? () => flip(r.id) : undefined} state={ai === null ? "Checking" : !ai ? "Not available yet" : on ? "Ready" : "Off"}>
+              {on && <button type="button" onClick={() => onRole(r.id)} aria-label={`Open ${r.label}`} className={open}>Open</button>}
+            </Card>
+          );
+        })}
+        {ai && watcher}
+      </ul>
+    </Shell>
+  );
+}
+
+interface Talk { role: string; onBack: () => void; legs: Leg[]; place: Country | null; onShow: (s: Show) => void; onClose: () => void }
+
+function Agents({ role, onBack, legs, place, onShow, onClose }: Talk) {
   const [said, setSaid] = useState<Said[]>([]);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
@@ -59,18 +126,16 @@ export function Agents({ role, onRole, legs, place, onShow, onClose }: {
         for (const l of lines) if (l) take(JSON.parse(l) as Event);
       }
     } catch (e) {
-      if (!gone.signal.aborted) setProblem((e as Error).message || "The assistant could not be reached. Try again.");
+      if (!gone.signal.aborted) setProblem((e as Error).message || "The agent could not be reached. Try again.");
     }
     if (stop.current === gone) setBusy(null);
   };
   const restart = () => { stop.current?.abort(); setSaid([]); setBusy(null); setProblem(null); };
 
   return (
-    <Shell title="Ask an assistant" half onClose={onClose}>
-      <div role="group" aria-label="Assistant" className="flex gap-1 rounded-lg bg-white/5 p-1">
-        {ROLES.map((r) => <button key={r.id} type="button" aria-pressed={r === who} onClick={() => { restart(); onRole(r.id); }} className="min-h-9 flex-1 rounded-md px-1.5 text-[13px] text-mute hover:text-ink aria-pressed:bg-[#24406b] aria-pressed:font-semibold aria-pressed:text-ink">{r.label}</button>)}
-      </div>
-      <p className="mt-2.5 text-[13px] text-mute">{who.says}{who.id === "trade" && !legs.length && " Build a trade first, or ask how one works."}</p>
+    <Shell title={who.label} half onClose={onClose}>
+      <button type="button" onClick={onBack} className="-ml-2 flex min-h-11 items-center gap-1 rounded-lg px-2 text-[13px] text-mute hover:text-ink"><Icon name="down" className="size-4 rotate-90" />All agents</button>
+      <p className="text-[13px] text-mute">{who.says}{who.id === "trade" && !legs.length && " Build a trade first, or ask how one works."}</p>
       <div className="mt-3 space-y-3 text-[14px] leading-relaxed" aria-live="polite">
         {said.map((m, i) => (m.role === "user"
           ? <p key={i} className="ml-8 rounded-lg bg-[#24406b] px-3 py-2 break-words">{m.text}</p>

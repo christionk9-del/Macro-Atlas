@@ -11,5 +11,10 @@ self.addEventListener("push", (e) => {
 self.addEventListener("notificationclick", (e) => {
   e.notification.close();
   e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true })
-    .then((open) => (open[0] ? open[0].focus() : self.clients.openWindow("/"))));
+    .then(async (open) => {
+      const alert = e.notification.tag?.startsWith("alert-");
+      if (!open[0]) return self.clients.openWindow(alert ? "/?alerts" : "/");
+      if (alert) open[0].postMessage("alerts"); // the page opens the list
+      return open[0].focus();
+    }));
 });

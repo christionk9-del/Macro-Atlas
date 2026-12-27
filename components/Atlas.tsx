@@ -15,7 +15,7 @@ import { BottomBar, FIRST_YEAR } from "./BottomBar";
 import { CountryPanel } from "./CountryPanel";
 import { Compare, COLORS, Info, Rankings } from "./Drawers";
 import { Globe, type GlobeHandle } from "./Globe";
-import { Agents, useAgentsOn } from "./Agents";
+import { AgentHub, useAgentsOn } from "./Agents";
 import { Icon } from "./icons";
 import { Start, type Trend } from "./Start";
 import { Stars } from "./Stars";
@@ -67,7 +67,7 @@ export function Atlas({ intro }: { intro?: React.ReactNode }) {
   const [legs, setLegs] = useState<Leg[]>([]);
   const [trend, setTrend] = useState<TrendFile | null>(null);
   const [price, setPrice] = useState<Price | null>(null);
-  const [role, setRole] = useState("guide");
+  const [role, setRole] = useState<string | null>(null);
   const agents = useAgentsOn();
   const globe = useRef<GlobeHandle>(null);
   const dwell = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -277,11 +277,11 @@ export function Atlas({ intro }: { intro?: React.ReactNode }) {
 
       {ready && !drawer && <div className={place ? "max-md:hidden" : ""}><Start onAsk={ask} onTrend={follow} trends={!place} /></div>}
 
-      <TopBar place={place} agents={agents} places={everywhere} onPick={(c) => choose(c)} onHome={goHome} drawer={drawer} onDrawer={openDrawer} />
+      <TopBar places={everywhere} onPick={(c) => choose(c)} onHome={goHome} drawer={drawer} onDrawer={(d) => { setRole(null); openDrawer(d); }} />
 
       <div className={place || question || drawer === "trade" || drawer === "agents" ? "max-md:hidden" : ""}>
         <BottomBar layer={layer} onLayer={(l) => { setPlaying(false); setLayer(l); }} kind={kind} onKind={pickKind} metric={metric} series={series}
-          palette={palette} year={year} onYear={(y) => { setPlaying(false); setYear(y); }} playing={playing} onPlay={play} drawer={drawer} onDrawer={openDrawer} agents={agents} trend={trend} price={price} onPrice={setPrice} />
+          palette={palette} year={year} onYear={(y) => { setPlaying(false); setYear(y); }} playing={playing} onPlay={play} drawer={drawer} onDrawer={openDrawer} trend={trend} price={price} onPrice={setPrice} />
       </div>
 
       <div className={`absolute top-1/2 right-3 z-10 flex -translate-y-1/2 flex-col items-end gap-2.5 max-md:translate-y-0 ${place || drawer ? "max-md:top-18" : "max-md:top-61"}`}>
@@ -322,7 +322,7 @@ export function Atlas({ intro }: { intro?: React.ReactNode }) {
           onClose={() => { setDrawer(null); setQuestion(null); }} />
       )}
       {drawer === "trade" && countries && <Trade places={countries} legs={legs} onLegs={setLegs} onTap={toTrade} year={year} palette={palette} onAsk={agents ? () => { setRole("trade"); openDrawer("agents"); } : undefined} onClose={() => setDrawer(null)} />}
-      {drawer === "agents" && <Agents role={role} onRole={setRole} legs={legs} place={place} onShow={(show) => {
+      {drawer === "agents" && <AgentHub ai={agents} role={role} onRole={setRole} legs={legs} place={place} onShow={(show) => {
         if (show.map) { setPlaying(false); if (show.area) changeKind(show.area); setLayer(show.map); }
         const c = show.place && everywhere.find((p) => p.iso3 === show.place);
         if (c) { changeKind(c.kind); setTarget({ place: c }); }
