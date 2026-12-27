@@ -359,9 +359,80 @@
   let alerts = store.get("alerts", []);
   if (!Array.isArray(alerts)) alerts = [];
   let saved = true;
-  const save = () => { saved = store.set("alerts", alerts); badge(); };
+  const save = () => { saved = store.set("alerts", alerts); badge(); void sync(); };
   const label = (a) => a.kind === "fx" ? `1 USD in ${a.key}` : a.kind === "com" ? COM[a.key]?.name ?? a.key : `${a.key} fund`;
   const show = (a, v) => (a.kind === "fx" ? num(v) : usd(v));
+
+  // With phone alerts on, the server keeps a copy of the list and checks it once a day (lib/push.ts).
+  const MAX = 20;
+  const CLOSED = "Alerts can't reach your phone when this site is closed.";
+  const canPush = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+  const onApple = /iPhone|iPad/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  let push = store.get("push", false), late = false, line = Promise.resolve();
+  async function tell(method, body) {
+    const r = await fetch("/api/push", { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
+    const said = await r?.json().catch(() => null);
+    if (!r?.ok) throw Error(said?.error ?? "Phone alerts are not answering right now. Try again later.");
+    return said;
+  }
+  const address = async () => (await navigator.serviceWorker.getRegistration("/"))?.pushManager.getSubscription() ?? null;
+  async function sendList(sub) {
+    const list = alerts.filter((a) => a.kind !== "etf").slice(-MAX).map(({ id, kind, key, dir, target, hit }) => ({ id, kind, key, dir, target, hit }));
+    const got = await tell("POST", { subscription: sub.toJSON(), alerts: list });
+    let marked = false;
+    for (const b of got.alerts) {
+      const a = alerts.find((x) => x.id === b.id);
+      if (b.hit && a && !a.hit) { a.hit = b.hit; marked = true; } // the phone has already been told
+    }
+    if (marked) { store.set("alerts", alerts); badge(); }
+  }
+  /** One at a time, so an older list can never land on top of a newer one. */
+  const sync = () => !push || !canPush ? line : line = line.then(async () => {
+    if (!push) return;
+    try {
+      const sub = await address();
+      if (!sub || Notification.permission !== "granted") { push = false; store.set("push", false); } else await sendList(sub);
+      late = false;
+    } catch { late = true; }
+    dialog?.refresh();
+  });
+  const bytes = (key) => Uint8Array.from(atob(key.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
+  /** The part of the Alerts box that turns phone alerts on and off. Empty where the server has them switched off. */
+  function phone(where, repaint) {
+    const say = h("p", { class: "mx-note", role: "status" });
+    const about = "Once a day the site checks your alerts and sends a notification for any that are reached. It keeps your alerts and this device's notification address, and deletes them when you turn this off.";
+    const draw = (key) => {
+      if (!canPush) return where.replaceChildren(h("h3", {}, "Phone alerts"), h("p", { class: "mx-note" }, onApple
+        ? "To get alerts when the site is closed, add it to your Home Screen: tap Share, then Add to Home Screen. Open it from there and come back to this box. Alerts you set in Safari do not carry over."
+        : "This browser can't show alerts when the site is closed."));
+      const button = h("button", { type: "button", class: "mx-btn", onclick: async () => {
+        button.disabled = true; say.textContent = "Working";
+        try { await (push ? turnOff() : turnOn(key)); say.textContent = push ? "On. A first notification is on its way." : "Off, and deleted from the server."; } catch (e) { say.textContent = e.message; }
+        button.disabled = false; button.textContent = push ? "Turn off phone alerts" : "Turn on phone alerts";
+        repaint();
+      } }, push ? "Turn off phone alerts" : "Turn on phone alerts");
+      where.replaceChildren(h("h3", {}, "Phone alerts"), h("p", { class: "mx-note" }, about), button, say);
+    };
+    void fetch("/api/push").then((r) => r.json()).then((s) => {
+      if (!s.on) throw Error("off");
+      if (canPush) navigator.serviceWorker.register("/sw.js").catch(() => {});
+      draw(s.key);
+    }).catch(() => where.replaceChildren(h("p", { class: "mx-note" }, push ? "Phone alerts are not answering right now. Try again later." : CLOSED)));
+  }
+  async function turnOn(key) {
+    // Asked first: an iPhone allows the question only straight after a tap.
+    if (await Notification.requestPermission() !== "granted") throw Error("Notifications are blocked for this site. Allow them in your phone or browser settings, then try again.");
+    await navigator.serviceWorker.register("/sw.js");
+    const at = (await navigator.serviceWorker.ready).pushManager;
+    const sub = await at.getSubscription() ?? await at.subscribe({ userVisibleOnly: true, applicationServerKey: bytes(key) }).catch(() => { throw Error("This browser could not turn on notifications."); });
+    try { await sendList(sub); } catch (e) { await sub.unsubscribe().catch(() => {}); throw e; }
+    push = true; late = false; store.set("push", true);
+  }
+  async function turnOff() {
+    const sub = await address();
+    if (sub) { await tell("DELETE", { endpoint: sub.endpoint }); await sub.unsubscribe(); }
+    push = false; late = false; store.set("push", false);
+  }
 
   function badge() {
     const n = alerts.filter((a) => a.hit).length;
@@ -416,11 +487,11 @@
   async function openAlerts(place) {
     dialog?.remove();
     const back = document.activeElement;
-    const list = h("div"), form = h("form", { class: "mx-form" });
+    const list = h("div"), form = h("form", { class: "mx-form" }), away = h("div", { class: "mx-away" });
     const box = h("section", { class: "mx-dialog glass", role: "dialog", "aria-modal": "true", "aria-label": "Alerts" },
       h("header", {}, h("h2", {}, "Alerts"), h("button", { type: "button", "aria-label": "Close alerts", onclick: () => box.close() }, "\u00d7")),
-      form, list,
-      h("p", { class: "mx-note" }, "Alerts are checked when you open this site and while it stays open. They can't reach your phone when it's closed. Currencies and commodities use daily figures, not the live charts." + (canLive ? " Funds use live prices and need Webull." : "")));
+      form, list, embeds ? away : h("p", { class: "mx-note" }, CLOSED),
+      h("p", { class: "mx-note" }, "Alerts are checked when you open this site and while it stays open. Currencies and commodities use daily figures, not the live charts." + (canLive ? " Funds use live prices and need Webull." : "")));
     box.close = () => { box.remove(); dialog = null; back?.focus?.(); };
     box.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.stopPropagation(); box.close(); } });
     document.body.append(box);
@@ -433,10 +504,12 @@
               : a.kind === "etf" && !live ? "Waiting for live data to be turned on" : "Watching")),
           h("button", { type: "button", "aria-label": `Delete alert: ${label(a)}`, onclick: () => { alerts = alerts.filter((x) => x !== a); save(); paint(); } }, "Delete")))
           : [h("p", { class: "mx-note" }, "No alerts yet.")]),
+        late ? h("p", { class: "mx-note" }, "Your latest changes have not reached phone alerts yet. The site tries again when you next open it.") : "",
         saved ? "" : h("p", { class: "mx-note" }, "This browser is blocking storage, so alerts last only until you close the page."),
         !live && alerts.some((a) => a.kind === "etf") ? goLive(() => { paint(); check(); }) : "");
     };
     paint();
+    if (embeds) phone(away, paint);
 
     const [m, places] = await Promise.all([load("markets").catch(() => null), load("countries").catch(() => null)]);
     if (dialog !== box) return;
@@ -467,6 +540,7 @@
       e.preventDefault();
       const v = Number(target.value.replace(/[$,\s]/g, ""));
       if (!(v > 0)) { now.textContent = "Enter a target above zero."; return target.focus(); }
+      if (alerts.length >= MAX) { now.textContent = `You can have up to ${MAX} alerts. Delete one first.`; return; }
       alerts.push({ id: Date.now(), ...parts(), dir: dir.value, target: v, hit: null });
       target.value = "";
       save(); paint(); check();
@@ -476,7 +550,7 @@
   }
 
   badge();
-  setTimeout(check, 2500);
+  setTimeout(() => sync().then(check), 2500);
   setInterval(() => { if (!document.hidden) check(); }, 60000);
 
   window.MacroExtras = {

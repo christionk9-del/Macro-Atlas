@@ -6,6 +6,8 @@ import "./globals.css";
 export const metadata: Metadata = {
   metadataBase: new URL(SITE),
   title: { default: "Macro Atlas", template: "%s | Macro Atlas" },
+  // Opens full screen from an iPhone's Home Screen, which its notifications need.
+  appleWebApp: { capable: true, title: "Macro Atlas", statusBarStyle: "black" },
 };
 export const viewport: Viewport = { themeColor: "#050d13" };
 

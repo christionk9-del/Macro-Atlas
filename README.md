@@ -132,6 +132,14 @@ If a source is down or sends something odd, the site keeps the saved copy in `pu
 
 Headlines come from `lib/adapters/news.ts`: the public feeds of the US Federal Reserve, the US Bureau of Economic Analysis, the European Central Bank, the Bank of England, the UK Office for National Statistics and the WTO. They are read every 30 minutes and shown in the publisher's own words. `assets/news.json` is the fallback when fewer than two feeds answer.
 
+## Phone alerts
+Alerts always work while the site is open. With phone alerts on, they also arrive when it is closed. On an iPhone the site must first be added to the Home Screen (iOS 16.4 or later).
+
+- `lib/push.ts` and `app/api/push/`: turning a device on and off, and the daily check. `public/sw.js` shows the notification. The button is in the Alerts box (`public/extras.js`).
+- `vercel.json` runs the check once a day at about 14:17 UTC, the most often Vercel's free plan allows. It uses the same daily prices as the site.
+- To switch it on: connect Upstash Redis in Vercel's Storage tab, set `CRON_SECRET` to 16 or more random characters, and redeploy. The site makes its own notification keys and keeps them in the database. Losing the database means everyone has to turn alerts on again.
+- Stored for each device: its alerts and the notification address its browser gave. Turning alerts off deletes both, and so do 180 days without opening the site. A scrambled IP address is kept for an hour to limit abuse.
+
 ## Practice trades
 `components/Trade.tsx` and `lib/trade.ts`. Nothing is bought or sold. The trade is kept in the address (`?trade=JPN.l.s.1000`: country, long or short, stocks or currency, dollars), so a link shares it.
 
