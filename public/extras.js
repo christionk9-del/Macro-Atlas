@@ -74,9 +74,9 @@
 
   // ---------- data ----------
   const files = {};
-  const load = (name) => files[name] ??= fetch(window.MACRO_FILES?.[name] ?? `./data/${name}.json`)
-    .then((r) => { if (!r.ok) throw Error(r.status); return r.json(); })
-    .catch((e) => { delete files[name]; throw e; });
+  const read = (name) => fetch(window.MACRO_FILES?.[name] ?? `./data/${name}.json`)
+    .then((r) => { if (!r.ok) throw Error(r.status); return r.json(); });
+  const load = (name) => files[name] ??= read(name).catch((e) => { delete files[name]; throw e; });
   const zip = (m, code) => m.dates.map((d, i) => [d, m.fx[code]?.[i]]).filter((p) => p[1] != null);
 
   // Live data goes through the viewer's own Webull connection, and only after they ask for it.
@@ -380,9 +380,18 @@
     }
     return out;
   }
+  // A page left open asks for new figures every half hour. If that fails, it keeps the ones it has.
+  let asked = Date.now();
+  async function renew() {
+    if (Date.now() - asked < 30 * 60000) return;
+    asked = Date.now();
+    const next = await read("markets").catch(() => null);
+    if (next) files.markets = Promise.resolve(next);
+  }
   async function check() {
-    const open = alerts.filter((a) => !a.hit);
-    if (!open.length) return;
+    if (!alerts.some((a) => !a.hit)) return;
+    await renew();
+    const open = alerts.filter((a) => !a.hit); // the list may have changed while waiting
     const now = await values(open), fresh = [];
     for (const a of open) {
       const v = now.get(a.kind + a.key);
