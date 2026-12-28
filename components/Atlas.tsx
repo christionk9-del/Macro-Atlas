@@ -5,15 +5,16 @@ import { loadCountries, loadStates, type Country, type Kind } from "@/lib/countr
 import { ERA_COLORS } from "@/lib/eras";
 import { LONG, marketOf, SHORT, tap, type Leg } from "@/lib/trade";
 import { loadTrend, trendBand, trendColors, trendLayer, type TrendFile } from "@/lib/trend";
-import { bandColors, bandOf, LAST_YEAR, metricById, metricsFor, NO_DATA, pointAt, priceOf, stopsFor, type PaletteName, type Price } from "@/lib/metrics";
+import { bandColors, bandOf, FIRST_YEAR, LAST_YEAR, metricById, metricsFor, NO_DATA, pointAt, priceOf, stopsFor, type PaletteName, type Price } from "@/lib/metrics";
 import { IS_STATIC, loadFlags } from "@/lib/paths";
 import { QUESTIONS, type EraState, type Question } from "@/lib/questions";
 import { slugOf } from "@/lib/site";
 import { useSeries } from "@/lib/useSeries";
-import { readView, writeView } from "@/lib/view";
-import { BottomBar, FIRST_YEAR } from "./BottomBar";
+import { readView, writeView, type View } from "@/lib/view";
+import { BottomBar } from "./BottomBar";
 import { CountryPanel } from "./CountryPanel";
-import { Compare, COLORS, Info, Rankings } from "./Drawers";
+import { Compare, COLORS, Info, Rankings, SaveOver } from "./Drawers";
+import { Export } from "./Export";
 import { Globe, type GlobeHandle } from "./Globe";
 import { AgentHub, useAgentsOn } from "./Agents";
 import { Icon } from "./icons";
@@ -58,6 +59,10 @@ export function Atlas({ intro }: { intro?: React.ReactNode }) {
   const [hovered, setHovered] = useState<Country | null>(null);
   const [target, setTarget] = useState<{ place: Country } | null>(null);
   const [drawer, setDrawer] = useState<Drawer>(null);
+  // What was open when Save and share opened. The globe keeps showing it, and it comes back afterwards.
+  const [under, setUnder] = useState<Drawer>(null);
+  const view = drawer === "export" ? under : drawer;
+  const [compareBy, setCompareBy] = useState("gdp-per-capita");
   const [chosen, setChosen] = useState<Country[]>([]);
   const [rankBy, setRankBy] = useState("gdp");
   const [section, setSection] = useState("economics");
@@ -91,11 +96,11 @@ export function Atlas({ intro }: { intro?: React.ReactNode }) {
   useEffect(() => { if (bulls && !trend) loadTrend().then(setTrend, () => setNotice("The bull and bear map did not load. Pick it again to retry.")); }, [bulls, trend]);
   // Compare lights up its places on the plain globe, in the same colors as its lines.
   const lit = useMemo(() => {
-    if (drawer === "trade" && layer === "earth" && legs.length) return new Map(legs.map((l) => [l.iso, (l.side === "long" ? LONG : SHORT)[palette]] as const));
-    if (drawer !== "compare" || layer !== "earth") return null;
+    if (view === "trade" && layer === "earth" && legs.length) return new Map(legs.map((l) => [l.iso, (l.side === "long" ? LONG : SHORT)[palette]] as const));
+    if (view !== "compare" || layer !== "earth") return null;
     const places = mode === "eras" ? eras?.sides.map((s) => s.place) ?? [] : chosen;
     return places.length ? new Map(places.map((p, i) => [p.iso3, (mode === "eras" ? ERA_COLORS : COLORS)[i]] as const).reverse()) : null;
-  }, [drawer, layer, mode, eras, chosen, legs, palette]);
+  }, [view, layer, mode, eras, chosen, legs, palette]);
   const colorOf = useMemo(() => {
     if (lit) return (c: Country) => lit.get(c.iso3) ?? null;
     if (layer === "earth") return null;
@@ -179,16 +184,19 @@ export function Atlas({ intro }: { intro?: React.ReactNode }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
-      if (drawer) { setDrawer(null); setQuestion(null); }
+      if (drawer === "export") setDrawer(under);
+      else if (drawer) { setDrawer(null); setQuestion(null); }
       else closePanel();
     };
     addEventListener("keydown", onKey);
     return () => removeEventListener("keydown", onKey);
-  }, [drawer, closePanel]);
+  }, [drawer, under, closePanel]);
 
   const everywhere = useMemo(() => [...(countries ?? []), ...states], [countries, states]);
   const peersOf = (k: Kind) => (k === "state" ? states : countries ?? []);
   const openDrawer = (d: Drawer) => {
+    if (d === "export") { setUnder(view); return setDrawer(d); }
+    if (d === null && drawer === "export") return setDrawer(under);
     setQuestion(null);
     if (d === "compare" && !chosen.length && place) setChosen([place]);
     if (d === "trade") {
@@ -215,6 +223,7 @@ export function Atlas({ intro }: { intro?: React.ReactNode }) {
       shown = q.places.flatMap((id) => everywhere.find((p) => p.iso3 === id) ?? []);
       setChosen(shown);
       setMode("places");
+      setCompareBy(q.measure);
       changeKind(shown[0]?.kind ?? "country");
     }
     setQuestion(q);
@@ -234,28 +243,53 @@ export function Atlas({ intro }: { intro?: React.ReactNode }) {
   useEffect(() => {
     if (IS_STATIC || !ready || !countries || opened.current) return;
     opened.current = true;
-    const v = readView(location.search);
-    const q = QUESTIONS.find((x) => x.id === v.ask);
-    if (q) return ask(q);
-    if (v.kind === "state") pickKind("state");
-    if (v.map) setLayer(v.map);
-    const found = (v.kind === "state" ? states : countries).find((c) => slugOf(c.name) === v.place)
-      ?? countries.find((c) => slugOf(c.name) === v.place);
-    if (found) choose(found);
-    const compared = v.compare?.flatMap((id) => everywhere.find((p) => p.iso3 === id) ?? []) ?? [];
-    if (v.trade) { setLegs(v.trade); setDrawer("trade"); }
-    else if (v.rank) { setRankBy(v.rank); setDrawer("rankings"); }
-    else if (compared.length) { setChosen(compared); setMode("places"); setDrawer("compare"); setTarget({ place: around(compared) }); }
+    show(readView(location.search));
   }, [ready, countries]);
+  /** Puts back everything an address remembers. */
+  const show = (v: View) => {
+    if (!countries) return;
+    const spot = (id: string) => everywhere.find((p) => p.iso3 === id);
+    const again = opened.current && drawer !== null;
+    if (again) { setDrawer(null); setQuestion(null); closePanel(); }
+    setPlaying(false);
+    setYear(v.year ?? LAST_YEAR);
+    if (v.colors || again) setPalette(v.colors ?? "classic");
+    setPrice(v.price ?? null);
+    if (v.by) setCompareBy(v.by);
+    const q = QUESTIONS.find((x) => x.id === v.ask);
+    if (q) ask(q);
+    else {
+      if (v.kind === "state") pickKind("state"); else if (again) changeKind("country");
+      if (v.map || again) setLayer(v.map ?? "earth");
+      const found = (v.kind === "state" ? states : countries).find((c) => slugOf(c.name) === v.place)
+        ?? countries.find((c) => slugOf(c.name) === v.place);
+      if (found) choose(found);
+      const compared = v.compare?.flatMap((id) => spot(id) ?? []) ?? [];
+      const [from, to] = v.eras?.sides.map(([id, start]) => ({ place: spot(id), start })) ?? [];
+      if (v.trade) { setLegs(v.trade); setDrawer("trade"); }
+      else if (v.rank) { setRankBy(v.rank); setDrawer("rankings"); }
+      else if (v.eras && from?.place && to?.place) {
+        setEras({ measure: v.eras.measure, span: v.eras.span, sides: [{ place: from.place, start: from.start }, { place: to.place, start: to.start }] });
+        setMode("eras"); setDrawer("compare"); setTarget({ place: around([from.place, to.place]) });
+      } else if (compared.length) { setChosen(compared); setMode("places"); setDrawer("compare"); setTarget({ place: around(compared) }); }
+    }
+    setDay(v.look === "day");
+    setThree(v.look === "3d" && !IS_STATIC);
+    if (v.at) { setSpin(false); setTarget(null); globe.current?.look(v.at); }
+  };
+  /** The address of what is showing. */
+  const link = (camera: boolean) => writeView({
+    kind, place: pinned ? place : null, layer, ask: question?.id ?? null, rank: view === "rankings" ? rankBy : null,
+    compare: view === "compare" && mode === "places" ? chosen.map((c) => c.iso3) : [], trade: view === "trade" ? legs : null,
+    year, look: relief ? "3d" : day ? "day" : "night", colors: palette, price, by: compareBy,
+    eras: view === "compare" && mode === "eras" && eras ? { measure: eras.measure, span: eras.span, sides: [[eras.sides[0].place.iso3, eras.sides[0].start], [eras.sides[1].place.iso3, eras.sides[1].start]] } : null,
+    at: camera ? globe.current?.camera() : null,
+  });
   useEffect(() => {
     if (IS_STATIC || !opened.current) return;
-    const url = writeView({
-      kind, place: pinned ? place : null, layer, ask: question?.id ?? null, rank: drawer === "rankings" ? rankBy : null,
-      compare: drawer === "compare" && mode === "places" ? chosen.map((c) => c.iso3) : [],
-      trade: drawer === "trade" ? legs : null,
-    });
+    const url = link(false);
     if (url !== location.pathname + location.search) history.replaceState(history.state, "", url);
-  }, [ready, kind, place, pinned, layer, question, drawer, rankBy, mode, chosen, legs]);
+  }, [ready, kind, place, pinned, layer, question, view, rankBy, mode, chosen, legs, year, relief, day, palette, price, compareBy, eras]);
 
   const full = () => {
     if (document.fullscreenElement) void document.exitFullscreen();
@@ -264,7 +298,7 @@ export function Atlas({ intro }: { intro?: React.ReactNode }) {
   const tool = "grid size-10 place-items-center text-ink/90 hover:bg-white/10";
 
   return (
-    <main className="globe-page relative h-dvh w-screen overflow-hidden" data-sheet={place !== null || question !== null || drawer === "trade"} data-ask={drawer === "compare" && !place} data-side={(drawer === "trade" || drawer === "agents") && !place}>
+    <main className="globe-page relative h-dvh w-screen overflow-hidden" data-sheet={place !== null || question !== null || drawer === "trade"} data-ask={drawer === "compare" && !place} data-side={(drawer === "trade" || drawer === "agents" || drawer === "export") && !place}>
       <Stars />
       {countries && (
         <Globe ref={globe} countries={countries} states={states} showStates={kind === "state"} colorOf={colorOf} day={day || relief} relief={relief}
@@ -279,7 +313,7 @@ export function Atlas({ intro }: { intro?: React.ReactNode }) {
 
       <TopBar places={everywhere} onPick={(c) => choose(c)} onHome={goHome} drawer={drawer} onDrawer={(d) => { setRole(null); openDrawer(d); }} />
 
-      <div className={place || question || drawer === "trade" || drawer === "agents" ? "max-md:hidden" : ""}>
+      <div className={place || question || drawer === "trade" || drawer === "agents" || drawer === "export" ? "max-md:hidden" : ""}>
         <BottomBar layer={layer} onLayer={(l) => { setPlaying(false); setLayer(l); }} kind={kind} onKind={pickKind} metric={metric} series={series}
           palette={palette} year={year} onYear={(y) => { setPlaying(false); setYear(y); }} playing={playing} onPlay={play} drawer={drawer} onDrawer={openDrawer} trend={trend} price={price} onPrice={setPrice} />
       </div>
@@ -295,6 +329,7 @@ export function Atlas({ intro }: { intro?: React.ReactNode }) {
           {!IS_STATIC && <button type="button" className={`${tool} border-t border-line ${relief ? "text-signal" : ""}`} onClick={() => { setPlaying(false); setLayer("earth"); setThree(!relief); }} aria-pressed={relief} aria-label="3D view" title="3D view"><span className="text-[13px] font-bold">3D</span></button>}
           {!relief && <button type="button" className={`${tool} border-t border-line`} onClick={() => setDay(!day)} aria-pressed={day} aria-label={day ? "Switch to night" : "Switch to day"}><Icon name={day ? "moon" : "sun"} className="size-[18px]" /></button>}
           <button type="button" className={`${tool} border-t border-line max-md:hidden`} onClick={full} aria-label="Full screen"><Icon name="full" className="size-[18px]" /></button>
+          {!IS_STATIC && <button type="button" className={`${tool} border-t border-line ${drawer === "export" ? "text-signal" : ""}`} onClick={() => openDrawer(drawer === "export" ? null : "export")} aria-pressed={drawer === "export"} aria-label="Save and share" title="Save and share"><Icon name="save" className="size-[18px]" /></button>}
         </div>
         {relief && (
           // Phones have no other zoom buttons, so here they sit beside the tilt buttons.
@@ -310,23 +345,30 @@ export function Atlas({ intro }: { intro?: React.ReactNode }) {
 
       {place && (
         <section aria-label={place.name} onPointerEnter={() => clearTimeout(dwell.current)}
-          className="glass absolute z-20 overflow-hidden rounded-xl max-md:inset-x-2 max-md:bottom-2 max-md:max-h-[54dvh] md:top-[72px] md:left-3 md:max-h-[calc(100dvh-86px)] md:w-[310px]">
+          className={`glass absolute z-20 overflow-hidden rounded-xl ${drawer === "export" ? "max-md:hidden" : ""} max-md:inset-x-2 max-md:bottom-2 max-md:max-h-[54dvh] md:top-[72px] md:left-3 md:max-h-[calc(100dvh-86px)] md:w-[310px]`}>
           <CountryPanel key={`${place.iso3} ${section}`} open={section} country={place} peers={peersOf(place.kind)} year={year} pinned={pinned} onPin={() => setPinned(!pinned)} onClose={closePanel}
             onTrade={place.kind === "country" && !legs.some((l) => l.iso === place.iso3) && (marketOf(place.iso3).fund || marketOf(place.iso3).code) ? () => { toTrade(place); openDrawer("trade"); } : undefined} />
         </section>
       )}
 
+      <SaveOver value={IS_STATIC ? null : () => openDrawer("export")}>
       {drawer === "rankings" && <Rankings peers={peersOf(kind)} kind={kind} metricId={rankBy} onMetric={setRankBy} year={year} palette={palette} selected={place} onPick={(c) => choose(c)} onClose={() => setDrawer(null)} />}
       {drawer === "compare" && eras && (
-        <Compare places={everywhere} chosen={chosen} onChosen={setChosen} eras={eras} onEras={setEras} mode={mode} onMode={setMode} question={question} year={year}
+        <Compare places={everywhere} chosen={chosen} onChosen={setChosen} eras={eras} onEras={setEras} mode={mode} onMode={setMode} measure={compareBy} onMeasure={setCompareBy} question={question} year={year}
           onClose={() => { setDrawer(null); setQuestion(null); }} />
       )}
       {drawer === "trade" && countries && <Trade places={countries} legs={legs} onLegs={setLegs} onTap={toTrade} year={year} palette={palette} onAsk={agents ? () => { setRole("trade"); openDrawer("agents"); } : undefined} onClose={() => setDrawer(null)} />}
+      </SaveOver>
       {drawer === "agents" && <AgentHub ai={agents} role={role} onRole={setRole} legs={legs} place={place} onShow={(show) => {
         if (show.map) { setPlaying(false); if (show.area) changeKind(show.area); setLayer(show.map); }
         const c = show.place && everywhere.find((p) => p.iso3 === show.place);
         if (c) { changeKind(c.kind); setTarget({ place: c }); }
       }} onClose={() => setDrawer(null)} />}
+      {drawer === "export" && (
+        <Export globe={globe} chosen={under === "compare" && mode === "places" ? chosen : []} link={() => link(true)} onClose={() => openDrawer(null)} onOpen={(url) => show(readView(url.slice(1)))}
+          showing={{ layer, kind, metric, series, year, palette, price, trend, place, peers: peersOf(kind), relief,
+            lit: lit ? [...lit].map(([id, color]) => ({ color, label: everywhere.find((p) => p.iso3 === id)?.name ?? id })).reverse() : [] }} />
+      )}
       {drawer === "info" && <Info palette={palette} onPalette={setPalette} spin={spin} onSpin={setSpin} onClose={() => setDrawer(null)} />}
 
       {notice && (

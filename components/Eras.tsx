@@ -5,6 +5,7 @@ import type { Country } from "@/lib/countries";
 import { ERA_COLORS, LEVELS, lineOf, readings, signed, years, type Housing } from "@/lib/eras";
 import { formatValue, metricById, METRICS } from "@/lib/metrics";
 import { paths } from "@/lib/paths";
+import { cite } from "@/lib/exportImage";
 import type { EraSide, EraState } from "@/lib/questions";
 import { getJson } from "@/lib/getJson";
 import { useCountryData } from "@/lib/useCountryData";
@@ -58,6 +59,7 @@ export function Eras({ places, value, onChange }: { places: Country[]; value: Er
   const sources = house
     ? [kinds.has("country") && { name: "Bank for International Settlements", url: "https://data.bis.org/topics/RPP" }, kinds.has("state") && { name: "FHFA House Price Index", url: "https://www.fhfa.gov/data/hpi" }]
     : [kinds.has("country") && series?.country, kinds.has("state") && series?.state];
+  const citedYears = (kind: string) => sides.flatMap((side, i) => (side.place.kind === kind ? lines[i].points.map(([x]) => side.start + x) : []));
 
   return (
     <>
@@ -90,7 +92,9 @@ export function Eras({ places, value, onChange }: { places: Country[]; value: Er
                 );
               })}
             </div>
-            <Chart lines={lines.map((l, i) => ({ name: l.label, color: ERA_COLORS[i], points: l.points }))} format={format} height={170} onScrub={setAt} xLabel={(x) => (x === 0 ? "Start" : `Year ${x}`)} />
+            <Chart lines={lines.map((l, i) => ({ name: l.label, color: ERA_COLORS[i], points: l.points }))} format={format} height={170} onScrub={setAt} xLabel={(x) => (x === 0 ? "Start" : `Year ${x}`)}
+              save={{ title: `${house ? MEASURES.find(([id]) => id === measure)![1] : metric?.label}: ${lines.map((l) => l.label).join(", ")}`, subtitle: level ? "Change since the start" : undefined, freeOnly: house,
+                sources: sources.flatMap((s, i) => (s ? [cite(s.name, citedYears(i ? "state" : "country"))] : [])) }} />
             {lines.map((l, i) => l.missing && <p key={i} className="mt-2 text-[13px]">{l.missing}</p>)}
             {lines.some((l) => l.points.length > 1) && (
               <div className="mt-4 rounded-lg border border-line bg-card/70 px-3 py-2.5 text-[13.5px] leading-snug">

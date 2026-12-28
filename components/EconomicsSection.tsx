@@ -5,6 +5,7 @@ import type { EconomyFacts, Fact, Series } from "@/lib/adapters/types";
 import type { Country } from "@/lib/countries";
 import { formatValue, metricById, pointAt, sourceOf, type Metric } from "@/lib/metrics";
 import { paths } from "@/lib/paths";
+import { cite } from "@/lib/exportImage";
 import { getJson } from "@/lib/getJson";
 import { useCountryData } from "@/lib/useCountryData";
 import { useSeries } from "@/lib/useSeries";
@@ -103,7 +104,8 @@ function Headline({ metric, place, peers, year, range }: { metric: Metric; place
           </span>
         )}
       </div>
-      {shown.length > 1 && <Chart lines={[{ name: place.name, color: "#6aaeff", points: shown }]} format={(v) => formatValue(v, metric.format)} height={110} onScrub={setDragged} />}
+      {shown.length > 1 && <Chart lines={[{ name: place.name, color: "#6aaeff", points: shown }]} format={(v) => formatValue(v, metric.format)} height={110} onScrub={setDragged}
+        save={source && { title: `${place.name}: ${metric.label}`, sources: [cite(source.name, shown.map((p) => p[0]))] }} />}
       {source && (
         <p className="mt-1.5 text-xs text-mute">
           <a href={source.url} target="_blank" rel="noreferrer" className="underline decoration-white/30 underline-offset-2 hover:text-ink">{source.name}</a>

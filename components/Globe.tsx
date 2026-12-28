@@ -5,6 +5,8 @@ import type { Cartesian3, Cesium3DTileset, CesiumWidget, GroundPolylinePrimitive
 import { borderLines, countryAt, type Country } from "@/lib/countries";
 import { loadCesium, type CesiumNS } from "@/lib/globe/loadCesium";
 import { cityLights, satellite, terrain, usAerial } from "@/lib/globe/detail";
+import type { Shot } from "@/lib/exportImage";
+import type { Camera } from "@/lib/view";
 import { paintLayer } from "@/lib/globe/paintLayer";
 import { IS_STATIC, paths } from "@/lib/paths";
 
@@ -13,6 +15,12 @@ export interface GlobeHandle {
   home: () => void;
   /** Turns and tilts the 3D view around the middle of the screen, in degrees. */
   orbit: (turn: number, tilt: number) => void;
+  /** Where the camera is, for a link. Null before the globe is ready. */
+  camera: () => Camera | null;
+  /** Puts the camera where a link or a saved view had it. */
+  look: (at: Camera) => void;
+  /** Draws the view again with more pixels, about `longest` along its longer side. */
+  shoot: (longest: number) => Promise<Shot>;
 }
 export interface GlobeProps {
   ref?: React.Ref<GlobeHandle>;
@@ -53,6 +61,8 @@ interface Scene {
   mark: ImageryLayer | null;
   tileset: Cesium3DTileset | null;
   tileLines: GroundPolylinePrimitive | null;
+  /** Where the labels and the glow were last drawn. */
+  spots: { pin: { x: number; y: number } | null; star: { x: number; y: number; side: boolean } | null; halo: { x: number; y: number; r: number; alpha: number } | null };
 }
 
 const GOOGLE_KEY = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
@@ -72,6 +82,7 @@ export function Globe(props: GlobeProps) {
   const star = useRef<HTMLDivElement>(null);
   const scene = useRef<Scene | null>(null);
   const latest = useRef(props);
+  const waiting = useRef<Camera | null>(null);
   latest.current = props;
 
   useImperativeHandle(props.ref, () => ({
@@ -90,6 +101,22 @@ export function Globe(props: GlobeProps) {
       ref.viewer.camera.flyTo({ destination: ref.C.Cartesian3.fromDegrees(at[0], at[1] * 0.7, homeHeight(ref.viewer)), duration: calm() ? 0 : 1.4 });
     },
     orbit(turn, tilt) { if (scene.current) swing(scene.current, turn, tilt, 1); },
+    camera() {
+      if (!scene.current) return null;
+      const { C, viewer: { camera } } = scene.current, p = camera.positionCartographic, deg = C.Math.toDegrees;
+      return { lon: deg(p.longitude), lat: deg(p.latitude), height: p.height, heading: deg(camera.heading), pitch: deg(camera.pitch) };
+    },
+    look(at) {
+      if (!scene.current) return;
+      // Switching to or from 3D moves the camera too, so that move is told to come here instead.
+      waiting.current = at;
+      setTimeout(() => { if (waiting.current === at) waiting.current = null; }, 1500);
+      lookFrom(scene.current, at);
+    },
+    async shoot(longest) {
+      if (!scene.current) throw new Error("The globe is still loading.");
+      return shoot(scene.current, latest.current, longest);
+    },
   }), []);
 
   useEffect(() => {
@@ -117,7 +144,7 @@ export function Globe(props: GlobeProps) {
       controls.enableTilt = false;
       viewer.camera.setView({ destination: C.Cartesian3.fromDegrees(-84, 22, homeHeight(viewer)) });
 
-      const ref: Scene = { C, viewer, earth: {}, close: {}, near: false, flat: viewer.terrainProvider, hills: null, map: null, borders: null, mark: null, tileset: null, tileLines: null };
+      const ref: Scene = { C, viewer, earth: {}, close: {}, near: false, flat: viewer.terrainProvider, hills: null, map: null, borders: null, mark: null, tileset: null, tileLines: null, spots: { pin: null, star: null, halo: null } };
       scene.current = ref;
       showEarth(ref, latest.current);
       paintMap(ref, latest.current);
@@ -174,7 +201,7 @@ export function Globe(props: GlobeProps) {
         const dt = Math.min((now - prev) / 1000, 0.1);
         prev = now;
         fadeDetail(ref, latest.current);
-        if (!latest.current.spin || down || now - lastTouch < IDLE_MS || viewer.camera.positionCartographic.height < 6e6) return;
+        if (!latest.current.spin || waiting.current || down || now - lastTouch < IDLE_MS || viewer.camera.positionCartographic.height < 6e6) return;
         viewer.camera.rotate(C.Cartesian3.UNIT_Z, SPIN_RATE * dt);
       });
       const stopOverlay = s.postRender.addEventListener(() => placeOverlay(ref, latest.current, halo.current, pin.current, star.current));
@@ -207,7 +234,8 @@ export function Globe(props: GlobeProps) {
     tilted.current = relief;
     setRelief(ref, relief);
     paintMark(ref, latest.current);
-    if (relief) void visit(ref, latest.current.selected);
+    if (waiting.current) lookFrom(ref, waiting.current);
+    else if (relief) void visit(ref, latest.current.selected);
     else ref.viewer.camera.flyTo({ destination: above(ref, 2.5e6), duration: calm() ? 0 : 1.5 });
   }, [relief]);
   useEffect(() => { if (scene.current) paintMap(scene.current, latest.current); }, [colorOf, showStates, states]);
@@ -292,6 +320,76 @@ async function visit({ C, viewer }: Scene, place: Country | null) {
   viewer.camera.viewBoundingSphere(spot, slant(range * (calm() ? 1 : 1.8)));
   viewer.camera.lookAtTransform(C.Matrix4.IDENTITY);
   if (!calm()) viewer.camera.flyToBoundingSphere(spot, { offset: slant(range), duration: 2 });
+}
+function lookFrom({ C, viewer: { camera } }: Scene, at: Camera) {
+  camera.cancelFlight();
+  camera.setView({ destination: C.Cartesian3.fromDegrees(at.lon, at.lat, at.height), orientation: { heading: C.Math.toRadians(at.heading), pitch: C.Math.toRadians(at.pitch), roll: 0 } });
+}
+
+async function shoot(ref: Scene, props: GlobeProps, longest: number): Promise<Shot> {
+  const { C, viewer } = ref, s = viewer.scene;
+  if (ref.tileset?.show) throw new Error("Google does not allow pictures of its 3D cities to be saved. Switch to night or pick a map first.");
+  const { clientWidth: width, clientHeight: height } = viewer.canvas, before = viewer.resolutionScale;
+  const most = (s as unknown as { context: { _gl: WebGLRenderingContext } }).context._gl.getParameter(0x84e8) as number; // the largest this device can draw
+  const scale = Math.min(longest, most) / Math.max(width, height);
+  viewer.resolutionScale = scale / (window.devicePixelRatio || 1);
+  try {
+    // Sharper pictures are fetched for the larger size. After twenty seconds, what has arrived is used.
+    const start = performance.now();
+    let calm = 0;
+    while (calm < 4 && performance.now() - start < 20_000) {
+      await new Promise((r) => setTimeout(r, 120));
+      if (viewer.isDestroyed()) throw new Error("The globe was closed.");
+      calm = s.globe.tilesLoaded ? calm + 1 : 0;
+    }
+    viewer.resize();
+    viewer.render();
+    const canvas = Object.assign(document.createElement("canvas"), { width: viewer.canvas.width, height: viewer.canvas.height });
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error("This device could not make the image. Close other tabs and try again.");
+    const k = canvas.width / width, { halo, pin, star } = ref.spots;
+    const sky = ctx.createRadialGradient(canvas.width / 2, canvas.height / 2, 0, canvas.width / 2, canvas.height / 2, Math.max(canvas.width, canvas.height) * 0.6);
+    sky.addColorStop(0, "#0a1733"); sky.addColorStop(0.6, "#050914"); sky.addColorStop(1, "#03050b");
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    if (halo) glow(ctx, halo.x * k, halo.y * k, halo.r * k, halo.alpha, true);
+    ctx.drawImage(viewer.canvas, 0, 0); // straight after drawing, before the browser clears it
+    if (halo) glow(ctx, halo.x * k, halo.y * k, halo.r * k, halo.alpha, false);
+    const named = props.hovered ?? props.selected, inside = (p: { x: number; y: number }) => p.x > 0 && p.y > 0 && p.x < width && p.y < height;
+    return {
+      canvas, width, height, scale: k,
+      pin: pin && named && inside(pin) ? { ...pin, label: named.name } : null,
+      star: star && props.selected?.capital && inside(star) ? { ...star, label: props.selected.capital } : null,
+      credits: creditsOf(ref, props), sharp: calm >= 4,
+    };
+  } finally {
+    if (!viewer.isDestroyed()) viewer.resolutionScale = before;
+  }
+}
+/** The blue rim, like .halo in globals.css. */
+function glow(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, alpha: number, outside: boolean) {
+  const g = outside ? ctx.createRadialGradient(x, y, r * 0.98, x, y, r * 1.22) : ctx.createRadialGradient(x, y, 0, x, y, r);
+  const stops: [number, string][] = outside ? [[0, "rgba(90,160,255,0.5)"], [0.12, "rgba(60,125,245,0.3)"], [1, "rgba(40,105,235,0)"]]
+    : [[0.62, "rgba(48,112,235,0)"], [0.8, "rgba(48,112,235,0.1)"], [0.94, "rgba(66,138,255,0.32)"], [0.996, "rgba(140,200,255,0.85)"], [1, "rgba(140,200,255,0.4)"]];
+  for (const [at, color] of stops) g.addColorStop(at, color);
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.arc(x, y, outside ? r * 1.22 : r, 0, 7);
+  ctx.fill();
+  ctx.restore();
+}
+/** Who made the pictures in view. */
+function creditsOf({ C, close, viewer }: Scene, { day, relief }: GlobeProps): string[] {
+  const seen = (k: keyof Scene["close"]) => !!close[k]?.show && close[k].alpha > 0;
+  return [
+    ...(relief ? [] : [`NASA (Earth at ${day ? "day" : "night"})`]),
+    ...(seen("ground") ? ["EOxCloudless by EOX (Contains modified Copernicus Sentinel data 2016), CC BY 4.0"] : []),
+    ...(seen("aerial") && viewer.camera.positionCartographic.height < 2.5e5 && C.Rectangle.contains(close.aerial!.rectangle, viewer.camera.positionCartographic) ? ["USGS The National Map"] : []),
+    ...(seen("lights") ? ["NASA GIBS night lights 2016"] : []),
+    ...(relief ? ["Terrain Tiles on AWS"] : []), "Natural Earth (borders)", "drawn with CesiumJS",
+  ];
 }
 function setRelief(ref: Scene, on: boolean) {
   const { C, viewer } = ref;
@@ -400,7 +498,7 @@ type Spots = Record<string, [number, number]>;
 let capitals: Spots | null = null;
 let asking: Promise<Spots> | null = null;
 const loadCapitals = () => asking ??= fetch(paths.capitals).then((r) => r.json() as Promise<Spots>).then((d) => (capitals = d), () => { asking = null; return {} as Spots; });
-function placeOverlay({ C, viewer }: Scene, { selected, hovered, relief }: GlobeProps, halo: HTMLElement | null, pin: HTMLElement | null, star: HTMLElement | null) {
+function placeOverlay({ C, viewer, spots }: Scene, { selected, hovered, relief }: GlobeProps, halo: HTMLElement | null, pin: HTMLElement | null, star: HTMLElement | null) {
   const s = viewer.scene;
   const { camera } = viewer;
   const distance = C.Cartesian3.magnitude(camera.positionWC);
@@ -410,7 +508,9 @@ function placeOverlay({ C, viewer }: Scene, { selected, hovered, relief }: Globe
     const fovy = (camera.frustum as { fovy?: number }).fovy ?? 1;
     const r = (Math.tan(Math.asin(Math.min(1, RADIUS / distance))) / Math.tan(fovy / 2)) * (h / 2);
     const fits = center && Number.isFinite(r) && r < Math.max(w, h) * 1.4;
-    halo.style.opacity = fits && !relief ? String(Math.min(1, Math.max(0, 1.9 - r / (Math.min(w, h) * 0.62)))) : "0";
+    const alpha = fits && !relief ? Math.min(1, Math.max(0, 1.9 - r / (Math.min(w, h) * 0.62))) : 0;
+    halo.style.opacity = String(alpha);
+    spots.halo = fits && alpha ? { x: center.x, y: center.y, r, alpha } : null;
     if (fits) {
       halo.style.width = halo.style.height = `${r * 2}px`;
       halo.style.transform = `translate(${center.x - r}px, ${center.y - r}px)`;
@@ -425,6 +525,8 @@ function placeOverlay({ C, viewer }: Scene, { selected, hovered, relief }: Globe
   };
   const place = relief ? null : hovered ?? selected;
   const p = place && onScreen(place.label);
+  spots.pin = p ? { x: p.x, y: p.y } : null;
+  spots.star = null;
   if (pin) {
     if (p) pin.style.transform = `translate(${p.x}px, ${p.y}px)`;
     pin.style.opacity = p ? "1" : "0";
@@ -438,6 +540,8 @@ function placeOverlay({ C, viewer }: Scene, { selected, hovered, relief }: Globe
     // Keep the star's label clear of the pin when they are close.
     const [dx, dy] = q && p && place === selected ? [q.x - p.x, q.y - p.y] : [99, 99];
     pin?.classList.toggle("near", Math.hypot(dx, dy) < 20);
-    star.classList.toggle("side", Math.abs(dx) < 70 && dy < 0 && dy > -75);
+    const side = Math.abs(dx) < 70 && dy < 0 && dy > -75;
+    star.classList.toggle("side", side);
+    if (q) spots.star = { x: q.x, y: q.y, side };
   }
 }

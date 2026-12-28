@@ -25,20 +25,20 @@ export async function latest(indicator: string): Promise<Record<string, { value:
 }
 
 /** Every year for every country. The raw reply is over the 2 MB Next.js will cache, so the trimmed one is cached. */
-const history = unstable_cache(async (indicator: string): Promise<Series["values"]> => {
+const history = unstable_cache(async (indicator: string): Promise<{ values: Series["values"]; on: string }> => {
   const values: Series["values"] = {};
   for (const r of await rows(indicator, `date=1960:${new Date().getFullYear()}&per_page=20000`, { cache: "no-store" })) {
     (values[r.countryiso3code] ??= []).push([Number(r.date), r.value!]);
   }
   for (const s of Object.values(values)) s.sort((a, b) => a[0] - b[0]);
-  return values;
-}, ["world-bank-history"], { revalidate: DAY });
+  return { values, on: new Date().toISOString().slice(0, 10) };
+}, ["world-bank-history-2"], { revalidate: DAY });
 
 export const worldBank: EconomicsAdapter = {
   name: "World Bank",
   isEnabled: () => true,
   async getSeries({ id, indicator, about }): Promise<Series> {
-    const values = await history(indicator);
-    return { metricId: id, saved: null, country: { name: "World Bank", url: about ?? `https://data.worldbank.org/indicator/${indicator}` }, values };
+    const { values, on } = await history(indicator);
+    return { metricId: id, saved: null, fetched: on, country: { name: "World Bank", url: about ?? `https://data.worldbank.org/indicator/${indicator}` }, values };
   },
 };

@@ -7,7 +7,7 @@ import { IS_STATIC } from "@/lib/paths";
 import { useAlerts } from "@/lib/useAlerts";
 import { Icon } from "./icons";
 
-export type Drawer = "rankings" | "compare" | "info" | "trade" | "agents" | null;
+export type Drawer = "rankings" | "compare" | "info" | "trade" | "agents" | "export" | null;
 const plain = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
 export function searchPlaces(places: Country[], text: string, limit = 7): Country[] {

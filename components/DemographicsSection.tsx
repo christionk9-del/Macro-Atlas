@@ -6,6 +6,7 @@ import {
   type Ages, type City, type CountryDemographics, type DemographicsFile, type Figure, type Groups, type SourceId,
 } from "@/lib/demographics";
 import { IS_STATIC, paths } from "@/lib/paths";
+import { cite } from "@/lib/exportImage";
 import { getJson } from "@/lib/getJson";
 import { useCountryData } from "@/lib/useCountryData";
 import { Chart } from "./Chart";
@@ -31,17 +32,17 @@ export function DemographicsSection({ country, part }: { country: Country; part:
       ) : !data ? (
         <p className="text-mute">Loading</p>
       ) : (
-        <Part data={data} part={part} state={country.kind === "state"} />
+        <Part name={country.name} data={data} part={part} state={country.kind === "state"} />
       )}
     </div>
   );
 }
 
-function Part({ data, part, state }: { data: CountryDemographics; part: string; state: boolean }) {
+function Part({ name, data, part, state }: { name: string; data: CountryDemographics; part: string; state: boolean }) {
   if (part === "population") {
     return (
       <>
-        {data.trend && data.trend.length > 2 && <Trend points={data.trend} source={state ? "Census Bureau" : "World Bank"} />}
+        {data.trend && data.trend.length > 2 && <Trend place={name} points={data.trend} source={state ? "Census Bureau" : "World Bank"} />}
         <dl>
           <Row label="Total" figure={data.population} format={whole} fallback={data.populationText} />
           <Row label="Growth in a year" figure={data.growth} format={fixed(2)} unit="%" />
@@ -124,10 +125,10 @@ function RowCredit({ figure, credit }: { figure?: Figure; credit?: string }) {
 }
 
 /** Population over time, drawn as a small line. */
-function Trend({ points, source }: { points: [number, number][]; source: string }) {
+function Trend({ place, points, source }: { place: string; points: [number, number][]; source: string }) {
   return (
     <div className="mb-3">
-      <Chart lines={[{ name: "Population", color: "#8ff0ff", points }]} format={whole} height={90} />
+      <Chart lines={[{ name: "Population", color: "#8ff0ff", points }]} format={whole} height={90} save={{ title: `${place}: Population`, sources: [cite(source, points.map((p) => p[0]))] }} />
       <p className="text-xs text-mute">{source}, scale starts at zero</p>
     </div>
   );

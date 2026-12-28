@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Chart } from "@/components/Chart";
 import type { Country } from "@/lib/countries";
 import { formatValue } from "@/lib/metrics";
+import { cite } from "@/lib/exportImage";
 import { getJson } from "@/lib/getJson";
 import { useCountryData } from "@/lib/useCountryData";
 import { paths } from "@/lib/paths";
@@ -75,7 +76,8 @@ function HousePrices({ name, points, at, change, base, source, note }: { name: s
         <p className="text-[26px] leading-tight font-bold tracking-tight tabular-nums">{plain(shown[1])}</p>
         {year == null && change != null && <span className="shrink-0 rounded-md bg-gold/12 px-2 py-1 text-xs font-medium text-gold">{signed(change)} in a year</span>}
       </div>
-      {points.length > 1 && <Chart lines={[{ name, color: "#6aaeff", points }]} format={plain} height={100} onScrub={setYear} />}
+      {points.length > 1 && <Chart lines={[{ name, color: "#6aaeff", points }]} format={plain} height={100} onScrub={setYear}
+        save={{ title: `${name}: House price index`, subtitle: `Price index, ${base}${note ?? ""}`, freeOnly: source === "bis", sources: [cite(HOUSING_SOURCES[source][0], points.map((p) => p[0]))] }} />}
       <HousingSource id={source} note={note} />
     </>
   );

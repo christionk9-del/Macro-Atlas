@@ -90,6 +90,28 @@ const usYield = unstable_cache(async () => {
   return s;
 }, ["market-yield-2"], { revalidate: 24 * HOUR });
 
+// ---------- whole series, for files ----------
+export interface DailyFile { source: string; url: string; fetched: string; rows: [string, number][] }
+const today = () => iso(Date.now());
+const EIA: Record<keyof typeof ENERGY, string> = { wti: "https://www.eia.gov/dnav/pet/hist/RWTCD.htm", brent: "https://www.eia.gov/dnav/pet/hist/RBRTED.htm", gas: "https://www.eia.gov/dnav/ng/hist/rngwhhdD.htm" };
+export const marketFile = unstable_cache(async (id: keyof typeof ENERGY | "us10y"): Promise<DailyFile> => {
+  const rows = await table(id === "us10y" ? "bond-yields-us-10y/main/data/monthly.csv" : ENERGY[id]);
+  if (rows.length < 60) throw new Error(`${id} is short`);
+  return { rows, fetched: today(), ...(id === "us10y" ? { source: "Federal Reserve, by way of the Datasets project", url: "https://www.federalreserve.gov/releases/h15/" }
+    : { source: "US Energy Information Administration, by way of the Datasets project", url: EIA[id] }) };
+}, ["market-file-1"], { revalidate: 24 * HOUR });
+/** Units of a currency for one euro on each business day since 1999, as the European Central Bank published them. */
+export const ecbFile = unstable_cache(async (code: string): Promise<DailyFile> => {
+  const xml = await get("https://www.ecb.europa.eu/stats/eurofxref/eurofxref-hist.xml", { cache: "no-store" }).then((r) => r.text());
+  const rows: DailyFile["rows"] = [], rate = new RegExp(`currency=["']${code}["'] rate=["']([\\d.]+)["']`);
+  for (const day of xml.split("<Cube time=").slice(1)) {
+    const value = Number(rate.exec(day)?.[1]);
+    if (value > 0) rows.push([day.slice(1, 11), value]);
+  }
+  if (rows.length < 60 || !/^\d{4}-\d\d-\d\d$/.test(rows[0][0])) throw new Error(`The ECB file has no ${code}`);
+  return { rows: rows.reverse(), source: "European Central Bank", fetched: today(), url: "https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html" };
+}, ["ecb-file-1"], { revalidate: 12 * HOUR });
+
 // ---------- share prices ----------
 const onMap = new Set(PLACES.filter((p) => p.kind === "country").map((p) => p.iso3));
 const stocks = unstable_cache(async (): Promise<Record<string, Trend>> => {
