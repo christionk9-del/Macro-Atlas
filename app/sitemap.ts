@@ -9,7 +9,7 @@ export const revalidate = 86400;
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const enough = await Promise.all(COUNTRIES.map(hasEnough));
   return [
-    "/", "/countries", "/us", "/rankings", "/compare",
+    "/", "/countries", "/us", "/rankings", "/compare", "/privacy", "/support",
     ...(["country", "state"] as const).flatMap((kind) => metricsFor(kind).map((m) => rankingOf(m.id, kind))),
     ...QUESTIONS.filter((q) => "eras" in q).map((q) => `/questions/${slugOfQuestion(q)}`),
     ...COMPARISONS.map((c) => `/compare/${c.slug}`),
