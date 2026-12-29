@@ -21,6 +21,7 @@ Copy `.env.example` to `.env.local`, paste in what you have, then restart `npm r
 | --- | --- | --- |
 | `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` | Google 3D cities in the 3D and day views | At console.cloud.google.com, create a project, turn on billing, enable **Map Tiles API**, then create an API key under Credentials |
 | `APP_USER_AGENT` | Going live | Wikimedia asks every app to identify itself, for example `MacroAtlas/1.0 (you@example.com)` |
+| `PRO_PREVIEW_CODE` | Previewing Pro yourself | Make up any long random text, 16 characters or more |
 | `STATISTA_API_KEY`, `WORLD_POPULATION_REVIEW_API_KEY`, `BRITANNICA_API_KEY` | Not used yet | Paid or licensed access from each company |
 
 **Protect the Google key.** Visitors can see it. In Google Cloud, restrict it to your website addresses and to Map Tiles API only, and set a daily quota.
@@ -139,6 +140,15 @@ Alerts always work while the site is open. With phone alerts on, they also arriv
 - `vercel.json` runs the check once a day at about 14:17 UTC, the most often Vercel's free plan allows. It uses the same daily prices as the site.
 - To switch it on: connect Upstash Redis in Vercel's Storage tab, set `CRON_SECRET` to 16 or more random characters, and redeploy. The site makes its own notification keys and keeps them in the database. Losing the database means everyone has to turn alerts on again.
 - Stored for each device: its alerts and the notification address its browser gave. Turning alerts off deletes both, and so do 180 days without opening the site. A scrambled IP address is kept for an hour to limit abuse.
+
+## Exports and saved views
+The download button opens Save and share. The rules live on the server or in one file each, so they are easy to check.
+
+- **Images** (`lib/exportImage.ts`): the globe and each of our own charts, as PNG or SVG. The title, legend, sources, years and map credits are always drawn. Free images carry a small Macro Atlas mark, and Pro can leave it out. The globe in an SVG is a picture inside it; charts are fully vector. Google's 3D cities and TradingView charts can't be saved, because their owners don't allow it.
+- **CSV** (`/api/export`, Pro only): every row has the place, measure, value, unit, observation date, source, link, license and the date we fetched it. Gaps say "No data".
+- **Left out of CSV files** (`lib/exportable.ts`): BIS house prices, NYU Stern price-earnings ratios, UN homicide rates, and Realtor.com listings, because their terms limit paid use or are unclear, and gold and silver, which have no free official source. Images of those maps always keep the Macro Atlas mark. World Bank indicators are included, because each one is published under CC BY 4.0. Check the terms for oil and gas prices before selling them.
+- **Views** (`lib/view.ts`): the address holds the place, map, year, comparison, colors and look. Shared and saved links also hold the camera. Named views stay in the visitor's browser until there are accounts.
+- **Pro** (`lib/pro.ts`): one check on the server. There is no billing yet, so everyone is on Free. The owner can preview Pro at `/pro-preview` with `PRO_PREVIEW_CODE`.
 
 ## Practice trades
 `components/Trade.tsx` and `lib/trade.ts`. Nothing is bought or sold. The trade is kept in the address (`?trade=JPN.l.s.1000`: country, long or short, stocks or currency, dollars), so a link shares it.

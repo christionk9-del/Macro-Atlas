@@ -1,8 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { createContext, use } from "react";
 import type { Country, Kind } from "@/lib/countries";
 import { bandColors, bandOf, formatValue, metricById, metricsFor, pointAt, sourceOf, stopsFor, type PaletteName } from "@/lib/metrics";
+import { cite } from "@/lib/exportImage";
+import { freeOnly } from "@/lib/exportable";
 import type { EraState, Question } from "@/lib/questions";
 import { IS_STATIC } from "@/lib/paths";
 import { rankingOf } from "@/lib/site";
@@ -13,12 +15,17 @@ import { Eras } from "./Eras";
 import { Icon } from "./icons";
 import { PlaceSearch } from "./TopBar";
 
-export function Shell({ title, wide = false, half = false, onClose, children }: { title: string; wide?: boolean; /** On a phone, leave the globe showing above. */ half?: boolean; onClose: () => void; children: React.ReactNode }) {
+/** Opens Save and share over a drawer. Set by the globe page. */
+export const SaveOver = createContext<(() => void) | null>(null);
+
+export function Shell({ title, saves = false, wide = false, half = false, onClose, children }: { title: string; /** Offers Save and share, because the drawer covers the usual button. */ saves?: boolean; wide?: boolean; /** On a phone, leave the globe showing above. */ half?: boolean; onClose: () => void; children: React.ReactNode }) {
+  const over = use(SaveOver);
   return (
     <section role="dialog" aria-label={title}
       className={`glass absolute inset-x-2 bottom-3 z-20 flex flex-col rounded-xl md:inset-x-auto md:top-16 md:right-3 md:max-h-[calc(100dvh-5rem)] ${half ? "max-md:max-h-[62dvh]" : "max-md:top-16"} ${wide ? "md:bottom-auto md:w-140 md:max-w-[calc(100vw-360px)]" : "md:w-84"}`}>
       <header className="flex items-center justify-between py-2 pr-2 pl-4">
-        <h2 className="text-base font-bold">{title}</h2>
+        <h2 className="mr-auto text-base font-bold">{title}</h2>
+        {saves && over && <button type="button" onClick={over} aria-label="Save and share" title="Save and share" className="grid size-9 place-items-center rounded-lg text-mute hover:bg-white/10 hover:text-ink"><Icon name="save" className="size-[18px]" /></button>}
         <button type="button" onClick={onClose} aria-label={`Close ${title}`} className="grid size-9 place-items-center rounded-lg text-mute hover:bg-white/10 hover:text-ink"><Icon name="close" className="size-[18px]" /></button>
       </header>
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-4">{children}</div>
@@ -49,7 +56,7 @@ export function Rankings({ peers, kind, metricId, onMetric, year, palette, selec
   const top = Math.max(...rows.map((r) => Math.abs(r.p.value)), 1);
   const colors = bandColors(metric, palette);
   return (
-    <Shell title={kind === "state" ? "US state rankings" : "World rankings"} onClose={onClose}>
+    <Shell title={kind === "state" ? "US state rankings" : "World rankings"} saves onClose={onClose}>
       <MetricSelect value={metricId} onChange={onMetric} kind={kind} />
       <p className="py-2.5 text-xs text-mute">
         {series === undefined ? "Loading" : rows.length ? `${rows.length} places, ${metric.goodWhen === "low" ? "lowest" : "highest"} first, ${year} or the latest year before it` : `No figures for ${year}. Move the timeline to a later year.`}
@@ -75,14 +82,15 @@ export function Rankings({ peers, kind, metricId, onMetric, year, palette, selec
 }
 
 export const COLORS = ["#6aaeff", "#e9bd62", "#e07fa8", "#69d1a5"];
-export function Compare({ places, chosen, onChosen, eras, onEras, mode, onMode, question, year, onClose }: {
+export function Compare({ places, chosen, onChosen, eras, onEras, mode, onMode, measure, onMeasure, question, year, onClose }: {
+  /** What the places are compared by. */ measure: string; onMeasure: (id: string) => void;
   places: Country[]; chosen: Country[]; onChosen: (c: Country[]) => void; eras: EraState; onEras: (e: EraState) => void;
   mode: "places" | "eras"; onMode: (m: "places" | "eras") => void; question: Question | null; year: number; onClose: () => void;
 }) {
   // Once someone changes the places, years or measure, the question no longer describes what is shown.
   const changed = !!question && "eras" in question && (eras.measure !== question.eras.measure || eras.sides.some((s, i) => s.place.iso3 !== question.eras.sides[i][0] || s.start !== question.eras.sides[i][1]));
   return (
-    <Shell title={changed ? "Compare eras" : question?.ask ?? "Compare"} wide half={!!question} onClose={onClose}>
+    <Shell title={changed ? "Compare eras" : question?.ask ?? "Compare"} saves wide half={!!question} onClose={onClose}>
       {question ? !changed && <p className="mb-3 text-[13.5px] text-mute">{question.note}</p> : (
         <div role="group" aria-label="Compare" className="mb-3 flex gap-1 rounded-lg bg-white/5 p-1">
           {([["places", "Same years"], ["eras", "Different eras"]] as const).map(([id, label]) => (
@@ -91,18 +99,18 @@ export function Compare({ places, chosen, onChosen, eras, onEras, mode, onMode, 
         </div>
       )}
       {mode === "eras" ? <Eras places={places} value={eras} onChange={onEras} />
-        : <SameYears key={question?.id} places={places} chosen={chosen} onChosen={onChosen} year={year} startWith={question && "places" in question ? question.measure : "gdp-per-capita"} />}
+        : <SameYears places={places} chosen={chosen} onChosen={onChosen} year={year} metricId={measure} setMetricId={onMeasure} />}
     </Shell>
   );
 }
 
-function SameYears({ places, chosen, onChosen, year, startWith }: { places: Country[]; chosen: Country[]; onChosen: (c: Country[]) => void; year: number; startWith: string }) {
-  const [metricId, setMetricId] = useState(startWith);
+function SameYears({ places, chosen, onChosen, year, metricId, setMetricId }: { places: Country[]; chosen: Country[]; onChosen: (c: Country[]) => void; year: number; metricId: string; setMetricId: (id: string) => void }) {
   // Measures without state figures stay out of the list once a state is being compared.
   const kind: Kind = chosen.some((c) => c.kind === "state") ? "state" : "country";
   const id = metricsFor(kind).some((m) => m.id === metricId) ? metricId : "gdp-per-capita";
   const metric = metricById(id)!;
   const series = useSeries(id);
+  const pointsOf = (c: Country) => (series?.values[c.iso3] ?? []).filter(([y]) => y >= 1990 && y <= year);
   return (
     <>
       <ul className="mb-3 flex flex-wrap gap-2">
@@ -119,7 +127,9 @@ function SameYears({ places, chosen, onChosen, year, startWith }: { places: Coun
           <MetricSelect value={id} onChange={setMetricId} kind={kind} />
           <div className="my-4">
             {series && <Chart height={170} format={(v) => formatValue(v, metric.format)}
-              lines={chosen.map((c, i) => ({ name: c.name, color: COLORS[i], points: (series.values[c.iso3] ?? []).filter(([y]) => y >= 1990 && y <= year) }))} />}
+              lines={chosen.map((c, i) => ({ name: c.name, color: COLORS[i], points: pointsOf(c) }))}
+              save={{ title: `${metric.label}: ${chosen.map((c) => c.name).join(", ")}`, freeOnly: freeOnly(id), sources: [...new Set(chosen.flatMap((c) => sourceOf(series, c.iso3)?.name ?? []))]
+                .map((s) => cite(s, chosen.filter((c) => sourceOf(series, c.iso3)?.name === s).flatMap((c) => pointsOf(c).map((p) => p[0])))) }} />}
           </div>
           <CompareTable chosen={chosen} kind={kind} year={year} />
         </>

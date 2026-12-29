@@ -5,6 +5,10 @@ export interface Series {
   metricId: string;
   /** The day a saved copy was made, or null when the figures were just fetched. */
   saved: string | null;
+  /** The day live figures were fetched. */
+  fetched?: string;
+  /** The day of the saved copy that states and `filled` places come from. */
+  copied?: string | null;
   country: SourceLink;
   /** Present when the measure also covers US states. */
   state?: SourceLink;

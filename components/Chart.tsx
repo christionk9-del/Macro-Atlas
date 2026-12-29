@@ -1,11 +1,12 @@
 "use client";
 
 import { useId, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { SaveChart, type Save } from "./SaveChart";
 
 export interface Line { name: string; color: string; points: [number, number][] }
 
 /** A small line chart. The first line gets a soft fill when it stands alone. */
-export function Chart({ lines, format, height = 74, mark, onScrub, xLabel = String }: { lines: Line[]; format: (v: number) => string; height?: number; mark?: number;
+export function Chart({ lines, format, height = 74, mark, onScrub, xLabel = String, save }: { lines: Line[]; format: (v: number) => string; height?: number; mark?: number; /** Offers the chart as an image, stamped with these words. */ save?: Save;
   /** Names a spot along the bottom, when it is not a year. */ xLabel?: (x: number) => string;
   /** Called with the year under the pointer, or null when it leaves. Without it the chart shows its own readout. */ onScrub?: (year: number | null) => void }) {
   const [picked, setPicked] = useState<number | null>(null);
@@ -80,6 +81,7 @@ export function Chart({ lines, format, height = 74, mark, onScrub, xLabel = Stri
       <figcaption className="mt-1 flex justify-between text-xs text-mute tabular-nums">
         {x0 === x1 ? <span className="mx-auto">{xLabel(x0)}</span> : <><span>{xLabel(x0)}</span>{x1 - x0 > 3 && <span>{xLabel(middle)}</span>}<span>{xLabel(x1)}</span></>}
       </figcaption>
+      {save && <SaveChart save={save} lines={lines} format={format} xLabel={xLabel} />}
     </figure>
   );
 }

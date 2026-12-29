@@ -2,13 +2,12 @@
 
 import type { Series } from "@/lib/adapters/types";
 import type { Kind } from "@/lib/countries";
-import { bandColors, formatStop, LAST_YEAR, metricsFor, NO_DATA, pointAt, PRICES, stopsFor, type Metric, type PaletteName, type Price } from "@/lib/metrics";
+import { bandColors, formatStop, FIRST_YEAR, LAST_YEAR, metricsFor, NO_DATA, pointAt, PRICES, stopsFor, type Metric, type PaletteName, type Price } from "@/lib/metrics";
 import { IS_STATIC } from "@/lib/paths";
 import { BANDS, LIMITS, TREND_LAYERS, TREND_SOURCE, trendColors, trendLayer, trendMonth, type TrendFile } from "@/lib/trend";
 import { Icon } from "./icons";
 import type { Drawer } from "./TopBar";
 
-export const FIRST_YEAR = 1990;
 
 interface Props {
   layer: string;

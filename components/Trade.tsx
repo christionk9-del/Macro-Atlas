@@ -33,7 +33,7 @@ export function Trade({ places, legs, onLegs, onTap, year, palette, onAsk, onClo
   const pill = "min-h-9 flex-1 rounded-md px-2 text-[13px] text-mute hover:text-ink aria-pressed:font-semibold aria-pressed:text-ink";
 
   return (
-    <Shell title="Build a trade" half onClose={onClose}>
+    <Shell saves title="Build a trade" half onClose={onClose}>
       <p className="mb-3 text-[13px] text-mute">Practice only. Nothing is bought or sold, and this is not investment advice.</p>
       {legs.length < MAX_LEGS && <PlaceSearch places={places.filter((p) => !legs.some((l) => l.iso === p.iso3))} onPick={onTap} placeholder="Add a country" />}
       <p className="mt-2 text-[13px]">Tap a country on the globe to buy it. Tap again to sell it short, and once more to remove it.</p>

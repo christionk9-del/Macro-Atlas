@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { Country } from "@/lib/countries";
+import { cite } from "@/lib/exportImage";
 import { formatValue } from "@/lib/metrics";
 import { paths } from "@/lib/paths";
 import { getJson } from "@/lib/getJson";
@@ -33,7 +34,7 @@ function Source({ id, note }: { id: keyof typeof SOURCES; note?: string }) {
   );
 }
 
-function RateChart({ title, name, points, badge, source, note }: { title: string; name: string; points: Points; badge?: React.ReactNode; source: keyof typeof SOURCES; note?: string }) {
+function RateChart({ place, title, name, points, badge, source, note }: { place: string; title: string; name: string; points: Points; badge?: React.ReactNode; source: keyof typeof SOURCES; note?: string }) {
   const [year, setYear] = useState<number | null>(null);
   const shown = points.find(([y]) => y === year) ?? points.at(-1)!;
   return (
@@ -45,7 +46,8 @@ function RateChart({ title, name, points, badge, source, note }: { title: string
         <p className="text-[26px] leading-tight font-bold tracking-tight tabular-nums">{rate(shown[1])}<span className="text-xs font-normal tracking-normal text-mute"> per 100,000 people</span></p>
         {year == null && badge}
       </div>
-      {points.length > 1 && <Chart lines={[{ name, color: "#6aaeff", points }]} format={rate} height={100} onScrub={setYear} />}
+      {points.length > 1 && <Chart lines={[{ name, color: "#6aaeff", points }]} format={rate} height={100} onScrub={setYear}
+        save={{ title: `${place}: ${title}`, subtitle: `Per 100,000 people${note ?? ""}`, freeOnly: source === "un", sources: [cite(SOURCES[source][0], points.map((p) => p[0]))] }} />}
       <Source id={source} note={note} />
     </div>
   );
@@ -92,14 +94,14 @@ export function CrimeSection({ place }: { place: Country }) {
   const row = "flex justify-between gap-3 border-t border-line py-2.5";
   return (
     <div className={box}>
-      <RateChart title="Homicide rate" name={place.name} points={c.p} source="un" note={c.note ? `. ${c.note}` : ""}
+      <RateChart place={place.name} title="Homicide rate" name={place.name} points={c.p} source="un" note={c.note ? `. ${c.note}` : ""}
         badge={last[0] >= 2020 && <span className="shrink-0 rounded-md bg-gold/12 px-2 py-1 text-xs font-medium text-gold" title="Among places with a figure from 2020 or later">#{recent.filter(([, v]) => v > last[1]).length + 1} highest of {recent.length}</span>} />
       {c.n != null && <div className={row}><span>Victims, {last[0]}</span><b className="tabular-nums">{c.n.toLocaleString("en-US")}</b></div>}
       {c.m != null && c.f != null && <div className={row}><span>Men and women, {last[0]}<span className="block text-xs text-mute">Rate per 100,000 of each</span></span><b className="tabular-nums">{rate(c.m)} / {rate(c.f)}</b></div>}
       {place.iso3 === "USA" && (
         <div className="border-t border-line pt-3">
-          <RateChart title="Violent crime, reported" name="Violent crime" points={data.us.violent} source="fbi" note=", based on police agencies that reported" />
-          <RateChart title="Property crime, reported" name="Property crime" points={data.us.property} source="fbi" note=", based on police agencies that reported" />
+          <RateChart place={place.name} title="Violent crime, reported" name="Violent crime" points={data.us.violent} source="fbi" note=", based on police agencies that reported" />
+          <RateChart place={place.name} title="Property crime, reported" name="Property crime" points={data.us.property} source="fbi" note=", based on police agencies that reported" />
         </div>
       )}
       <Scores place={place} />

@@ -64,7 +64,8 @@ export function bandOf(stops: number[], value: number): number {
   return i === -1 ? stops.length : i;
 }
 
-/** The last year on the timeline. */
+/** The first and last years on the timeline. */
+export const FIRST_YEAR = 1990;
 export const LAST_YEAR = 2025;
 /** A figure still counts for a year if it is at most this many years older. */
 const MAX_AGE = 3;
