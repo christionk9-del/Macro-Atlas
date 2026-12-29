@@ -32,6 +32,7 @@ export function Shell({ trail, title, lead, globe, children }: { trail: [string,
       <footer className="border-t border-line">
         <div className="mx-auto max-w-5xl px-4 py-6 text-[13px] leading-relaxed text-mute">
           <p>Every figure shows its source and year. A gap reads &ldquo;No data&rdquo;. For learning, not investment advice.</p>
+          <p className="flex gap-x-5">{[["/privacy", "Privacy"], ["/support", "Support"]].map(([href, label]) => <a key={href} href={href} className="flex min-h-11 items-center hover:text-ink">{label}</a>)}</p>
         </div>
       </footer>
       <JsonLd data={{

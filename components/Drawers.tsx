@@ -180,6 +180,7 @@ export function Info({ palette, onPalette, spin, onSpin, onClose }: { palette: P
           {window.MacroExtras?.canLive && <li>Webull: country stock funds and headlines, loaded live through your own connection.</li>}
           {window.MACRO_FILES && <li>Headlines: public feeds of the US Federal Reserve, Bureau of Economic Analysis, European Central Bank, Bank of England, UK Office for National Statistics and World Trade Organization.</li>}
           <li>Nothing here is investment advice.</li>
+          {!IS_STATIC && <li><a className={link} href="/privacy">Privacy policy</a> and <a className={link} href="/support">support</a>.</li>}
           <li>UN Office on Drugs and Crime: homicide, by way of DataHub. FBI: US and state crime reported to police in 2025.</li>
           <li>Real estate: Bank for International Settlements (house prices by country), Federal Housing Finance Agency (house prices by state), Realtor.com® Economic Research (US listings, through FRED), Eurostat and the Census Bureau (home ownership) and the European Central Bank (mortgage rates).</li>
           <li>Average home prices: Census Bureau (US), Eurostat (Europe) and HM Land Registry (UK). Rents: Census Bureau, Eurostat (capital cities) and the Office for National Statistics (UK).</li>

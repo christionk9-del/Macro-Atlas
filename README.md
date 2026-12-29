@@ -37,6 +37,9 @@ Import the repository at vercel.com/new and deploy. Vercel recognizes Next.js, s
 - To count visits, turn on Analytics in the Vercel project. The code for it is already in `app/layout.tsx`, and it sets no cookies.
 - Vercel's free Hobby plan is for personal, non-commercial use.
 
+## App Store
+The plan, the store text and what could get the app rejected are in `docs/app-store.md`. If the site starts keeping or sending something new, update `app/privacy/page.tsx` too.
+
 ## Where things are
 
 - `lib/metrics.ts`: every map, chart and ranking. Add an entry to add one.
