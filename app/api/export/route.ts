@@ -27,8 +27,10 @@ function rowsFor(place: { iso3: string; name: string }, metric: Metric, series: 
   const source = sourceOf(series, place.iso3);
   const copied = place.iso3.startsWith("US-") || series.filled?.ids.includes(place.iso3);
   const got = (copied ? series.copied : series.fetched) ?? series.saved ?? "";
-  const license = LICENSES.find(([name]) => name.test(source?.name ?? ""))?.[1] ?? "";
-  return points.map(([year, value]) => [place.name, place.iso3, metric.label, value, UNITS[metric.format], year, source?.name ?? "", source?.url ?? "", license, got, NOTES[metric.id] ?? ""]);
+  const license = LICENSES.find(([name]) => name.test(source?.name ?? ""))?.[1];
+  // A new source must be added to the list above. Until then its rows say so.
+  if (!license) console.error("[export] no license listed for:", source?.name ?? metric.id);
+  return points.map(([year, value]) => [place.name, place.iso3, metric.label, value, UNITS[metric.format], year, source?.name ?? "", source?.url ?? "", license ?? "Not confirmed, check the source", got, NOTES[metric.id] ?? ""]);
 }
 
 async function build(q: URLSearchParams): Promise<{ name: string; rows: Row[] } | null> {

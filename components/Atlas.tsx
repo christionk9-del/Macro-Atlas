@@ -10,7 +10,7 @@ import { IS_STATIC, loadFlags } from "@/lib/paths";
 import { QUESTIONS, type EraState, type Question } from "@/lib/questions";
 import { slugOf } from "@/lib/site";
 import { useSeries } from "@/lib/useSeries";
-import { readView, writeView, type View } from "@/lib/view";
+import { DEFAULT_BY, readView, writeView, type View } from "@/lib/view";
 import { BottomBar } from "./BottomBar";
 import { CountryPanel } from "./CountryPanel";
 import { Compare, COLORS, Info, Rankings, SaveOver } from "./Drawers";
@@ -62,7 +62,7 @@ export function Atlas({ intro }: { intro?: React.ReactNode }) {
   // What was open when Save and share opened. The globe keeps showing it, and it comes back afterwards.
   const [under, setUnder] = useState<Drawer>(null);
   const view = drawer === "export" ? under : drawer;
-  const [compareBy, setCompareBy] = useState("gdp-per-capita");
+  const [compareBy, setCompareBy] = useState(DEFAULT_BY);
   const [chosen, setChosen] = useState<Country[]>([]);
   const [rankBy, setRankBy] = useState("gdp");
   const [section, setSection] = useState("economics");
@@ -255,7 +255,7 @@ export function Atlas({ intro }: { intro?: React.ReactNode }) {
     setYear(v.year ?? LAST_YEAR);
     if (v.colors || again) setPalette(v.colors ?? "classic");
     setPrice(v.price ?? null);
-    if (v.by) setCompareBy(v.by);
+    setCompareBy(v.by ?? DEFAULT_BY);
     const q = QUESTIONS.find((x) => x.id === v.ask);
     if (q) ask(q);
     else {
