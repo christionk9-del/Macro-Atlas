@@ -153,6 +153,13 @@ The download button opens Save and share. The rules live on the server or in one
 - **Views** (`lib/view.ts`): the address holds the place, map, year, comparison, colors and look. Shared and saved links also hold the camera. Named views stay in the visitor's browser until there are accounts.
 - **Pro** (`lib/pro.ts`): one check on the server. There is no billing yet, so everyone is on Free. The owner can preview Pro at `/pro-preview` with `PRO_PREVIEW_CODE`.
 
+## My portfolio
+The visitor's own list of what they hold, opened from the agent hub. It uses no AI and shows while the agents are off.
+
+- Holdings stay in the browser, under `macro-atlas:portfolio`. Nothing about them goes to our server.
+- `lib/portfolio/types.ts` holds the one check that the form, the CSV import and the saved copy all pass through. `csv.ts` reads and writes files, and `store.ts` reads and writes the browser's storage.
+- Amounts and weights are the visitor's own entries, shown with the date they gave. A gap reads "No data", and nothing is filled in or added up.
+
 ## Practice trades
 `components/Trade.tsx` and `lib/trade.ts`. Nothing is bought or sold. The trade is kept in the address (`?trade=JPN.l.s.1000`: country, long or short, stocks or currency, dollars), so a link shares it.
 
