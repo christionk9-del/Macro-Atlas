@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { MAX_HISTORY, MAX_QUESTION, ROLES, type Event, type Said, type Show } from "@/lib/agents";
 import type { Country } from "@/lib/countries";
 import { IS_STATIC } from "@/lib/paths";
@@ -9,6 +9,9 @@ import { getJson } from "@/lib/getJson";
 import { useAlerts } from "@/lib/useAlerts";
 import { Shell } from "./Drawers";
 import { Icon, type IconName } from "./icons";
+
+// Loaded when opened, as it brings the list of countries with it.
+const Portfolio = lazy(() => import("./Portfolio"));
 
 /** Whether the owner has switched on the agents that use AI. Null until known. */
 export function useAgentsOn(): boolean | null {
@@ -49,6 +52,7 @@ function Card({ icon, name, says, state, on, onSwitch, children }: { icon: IconN
 export function AgentHub({ ai, role, onRole, onClose, ...rest }: { ai: boolean | null; role: string | null; onRole: (id: string | null) => void } & Omit<Talk, "role" | "onBack">) {
   const [off, setOff] = useState(readOff);
   const alerts = useAlerts();
+  if (role === "portfolio") return <Suspense fallback={<Shell title="My portfolio" onClose={onClose}><p className="text-[13px] text-mute">Loading</p></Shell>}><Portfolio onBack={() => onRole(null)} onClose={onClose} /></Suspense>;
   if (role && ai) return <Agents {...rest} role={role} onBack={() => onRole(null)} onClose={onClose} />;
   const flip = (id: string) => {
     const next = off.includes(id) ? off.filter((x) => x !== id) : [...off, id];
@@ -65,6 +69,12 @@ export function AgentHub({ ai, role, onRole, onClose, ...rest }: { ai: boolean |
   );
   return (
     <Shell title="Agents" half onClose={onClose}>
+      {/* The visitor's own list. It uses no AI, so it is here whether or not the agents are on. */}
+      <ul className="mb-4">
+        <Card icon="briefcase" name="My portfolio" says="Write down what you hold. It stays in this browser." state="No AI" on>
+          <button type="button" onClick={() => onRole("portfolio")} aria-label="Open My portfolio" className={open}>Open</button>
+        </Card>
+      </ul>
       <p className="mb-3 text-[13px] text-mute">{ai === false ? "More agents are on the way." : "Switch on the agents you want, then open one."}</p>
       <ul className="space-y-2.5">
         {!ai && watcher}
