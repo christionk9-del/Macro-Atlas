@@ -9,6 +9,9 @@ export interface Camera { lon: number; lat: number; height: number; heading: num
 /** Two places from two start years, as ids. */
 export interface EraIds { measure: string; span: number; sides: [[string, number], [string, number]] }
 
+/** What Compare starts with. Addresses leave it out, so a view without a measure means this one. */
+export const DEFAULT_BY = "gdp-per-capita";
+
 /** What an address remembers about the globe, so a view can be shared, saved or reloaded. */
 export interface View {
   kind: Kind; place?: string; map?: string; rank?: string; compare?: string[]; ask?: string; trade?: Leg[];
@@ -61,7 +64,7 @@ export function writeView(v: Shown): string {
   else if (v.trade) q.push(`trade=${writeLegs(v.trade)}`);
   else if (v.rank) q.push(`rank=${v.rank}`);
   else if (v.eras) q.push(`eras=${[v.eras.measure, v.eras.span, ...v.eras.sides.flat()].join(".")}`);
-  else if (v.compare.length) { q.push(`compare=${v.compare.join(",")}`); if (v.by !== "gdp-per-capita") q.push(`by=${v.by}`); }
+  else if (v.compare.length) { q.push(`compare=${v.compare.join(",")}`); if (v.by !== DEFAULT_BY) q.push(`by=${v.by}`); }
   if (v.year !== LAST_YEAR) q.push(`year=${v.year}`);
   if (v.look !== "night") q.push(`look=${v.look}`);
   if (v.colors !== "classic") q.push(`colors=${v.colors}`);
