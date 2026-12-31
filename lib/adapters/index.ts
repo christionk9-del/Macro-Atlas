@@ -11,6 +11,7 @@ import type { Metric } from "@/lib/metrics";
 import type { EconomicsAdapter, Series } from "./types";
 import { getDebt } from "./debt";
 import { getPe } from "./markets";
+import { getRates } from "./rates";
 import { worldBank } from "./worldBank";
 
 const SAVED = { ...file, homicide, "violent-crime": violentCrime, "property-crime": propertyCrime, "house-prices": housePrices, "home-price": homePrice, rent, corruption, "rule-of-law": ruleOfLaw } as unknown as Record<string, Series>;
@@ -20,6 +21,7 @@ const economics: EconomicsAdapter[] = [worldBank];
 export async function getSeries(metric: Metric): Promise<Series> {
   if (metric.id === "pe") return getPe();
   if (metric.id === "government-debt") return getDebt();
+  if (metric.id === "policy-rate") return getRates();
   const saved = SAVED[metric.id];
   if (!metric.indicator) return saved;
   for (const adapter of economics) {

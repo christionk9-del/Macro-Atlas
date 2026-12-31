@@ -2,7 +2,7 @@ import type { Series } from "./adapters/types";
 import type { Kind } from "./countries";
 
 // Every map, chart and ranking is defined here. Add an entry and it appears everywhere.
-export type Format = "usd" | "percent" | "count" | "rate" | "score";
+export type Format = "usd" | "percent" | "count" | "rate" | "score" | "interest";
 type Stops = [number, number, number, number, number, number];
 
 export interface Metric {
@@ -27,6 +27,7 @@ export const METRICS: Metric[] = [
   { id: "gdp-per-capita", label: "GDP per capita", indicator: "NY.GDP.PCAP.CD", format: "usd", stops: [1500, 4000, 8000, 15000, 30000, 60000], stateStops: [60000, 67000, 74000, 82000, 90000, 100000], goodWhen: "high" },
   { id: "gdp-growth", label: "Real GDP growth", indicator: "NY.GDP.MKTP.KD.ZG", format: "percent", stops: [-1, 0, 1, 2.5, 4, 6], stateStops: [0, 0.8, 1.4, 2, 2.5, 3], goodWhen: "high" },
   { id: "inflation", label: "Inflation", indicator: "FP.CPI.TOTL.ZG", format: "percent", stops: [2, 3, 5, 8, 15, 30], goodWhen: "low" },
+  { id: "policy-rate", label: "Central bank interest rate", format: "interest", stops: [0.5, 2, 3, 4, 6, 10], goodWhen: "neither" },
   { id: "unemployment", label: "Unemployment", indicator: "SL.UEM.TOTL.ZS", format: "percent", stops: [3, 4.5, 6, 8, 11, 16], stateStops: [2.6, 3.1, 3.6, 4.1, 4.6, 5.2], goodWhen: "low" },
   { id: "trade-balance", label: "Trade balance, % of GDP", indicator: "NE.RSB.GNFS.ZS", format: "percent", stops: [-20, -10, -3, 3, 8, 15], goodWhen: "high" },
   { id: "government-debt", label: "Government debt, % of GDP", format: "percent", stops: [20, 35, 50, 65, 80, 110], goodWhen: "neither" },
@@ -98,6 +99,7 @@ export function formatValue(value: number, format: Format): string {
   const minus = value < 0 ? "\u2212" : "";
   const a = Math.abs(value);
   if (format === "percent") return `${minus}${a.toFixed(a >= 100 ? 0 : 1)}%`;
+  if (format === "interest") return `${minus}${a.toFixed(2)}%`;
   if (format === "score") return a.toFixed(1);
   if (format === "rate") return `${minus}${a.toLocaleString("en-US", { minimumFractionDigits: 1, maximumFractionDigits: a < 1 ? 2 : 1 })}`;
   if (format === "count") return `${minus}${Math.round(a).toLocaleString("en-US")}`;
@@ -107,7 +109,7 @@ export function formatValue(value: number, format: Format): string {
   return `${minus}$${Math.round(a).toLocaleString("en-US")}`;
 }
 export function formatStop(value: number, format: Format): string {
-  if (format === "percent") return `${String(value).replace("-", "\u2212")}%`;
+  if (format === "percent" || format === "interest") return `${String(value).replace("-", "\u2212")}%`;
   const sign = format === "usd" ? "$" : "";
   if (format === "usd" && value < 10_000) return `$${value.toLocaleString("en-US")}`;
   for (const [size, suffix] of [[1e12, "T"], [1e9, "B"], [1e6, "M"], [1e3, "K"]] as const) if (value >= size) return `${sign}${value / size}${suffix}`;

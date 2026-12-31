@@ -3,7 +3,7 @@
 import { useState } from "react";
 import type { EconomyFacts, Fact, Series } from "@/lib/adapters/types";
 import type { Country } from "@/lib/countries";
-import { formatValue, metricById, pointAt, sourceOf, type Metric } from "@/lib/metrics";
+import { formatValue, LAST_YEAR, metricById, pointAt, sourceOf, type Metric } from "@/lib/metrics";
 import { paths } from "@/lib/paths";
 import { cite } from "@/lib/exportImage";
 import { getJson } from "@/lib/getJson";
@@ -14,7 +14,7 @@ import { Icon } from "./icons";
 
 const SUBS = [
   { id: "overview", label: "Overview", metrics: ["gdp", "gdp-per-capita", "gdp-growth", "unemployment"] },
-  { id: "prices", label: "Prices", metrics: ["inflation"] },
+  { id: "prices", label: "Prices", metrics: ["inflation", "policy-rate"] },
   { id: "labor", label: "Labor", metrics: ["unemployment"] },
   { id: "trade", label: "Trade", metrics: ["trade-balance"] },
   { id: "government", label: "Government", metrics: ["government-debt"] },
@@ -67,6 +67,7 @@ export function EconomicsSection({ place, peers, year }: { place: Country; peers
   );
 }
 
+const dayName = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 function rankOf(series: Series, metric: Metric, place: Country, peers: Country[], year: number) {
   const mine = pointAt(series, place.iso3, year);
   if (!mine) return null;
@@ -88,7 +89,7 @@ function Headline({ metric, place, peers, year, range }: { metric: Metric; place
   if (series === null) return <p className="text-[13px] text-mute">These figures did not load.</p>;
   const at = dragged ?? year;
   const point = pointAt(series, place.iso3, at);
-  const shown = (series.values[place.iso3] ?? []).filter(([y]) => y <= year && y >= year - range);
+  const shown = (series.values[place.iso3] ?? []).filter(([y]) => (y <= year || (series.latest && year >= LAST_YEAR)) && y >= year - range);
   const source = sourceOf(series, place.iso3);
   const rank = rankOf(series, metric, place, peers, at);
   return (
@@ -110,6 +111,7 @@ function Headline({ metric, place, peers, year, range }: { metric: Metric; place
       {source && (
         <p className="mt-1.5 text-xs text-mute">
           <a href={source.url} target="_blank" rel="noreferrer" className="underline decoration-white/30 underline-offset-2 hover:text-ink">{source.name}</a>
+          {series.dates?.[place.iso3] && point && point.year === shown.at(-1)?.[0] && ` · Rate on ${dayName(series.dates[place.iso3])}`}
           {series.saved && ` · Saved ${series.saved}`}
         </p>
       )}

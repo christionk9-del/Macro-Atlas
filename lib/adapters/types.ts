@@ -18,6 +18,8 @@ export interface Series {
   latest?: boolean;
   /** Sources of single places, where they differ. */
   by?: Record<string, SourceLink>;
+  /** The day of each place's newest figure, where it is known. */
+  dates?: Record<string, string>;
   /** Year and value, oldest first, keyed by place id. */
   values: Record<string, [number, number][]>;
 }

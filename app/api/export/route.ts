@@ -13,7 +13,7 @@ const COLUMNS = ["place", "place_id", "measure", "value", "unit", "observation_d
 type Row = (string | number)[];
 const cell = (v: string | number) => (typeof v === "string" && /[",\r\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : String(v));
 
-const UNITS: Record<Format, string> = { usd: "US dollars", percent: "percent", count: "people", rate: "per 100,000 people", score: "score, 0 to 100" };
+const UNITS: Record<Format, string> = { usd: "US dollars", percent: "percent", count: "people", rate: "per 100,000 people", score: "score, 0 to 100", interest: "percent" };
 const LICENSES: [RegExp, string][] = [
   [/^CIA trade/, "Public domain (CIA) and CC BY 4.0 (World Bank)"], [/World Bank|Eurostat/, "CC BY 4.0"],
   [/Land Registry/, "Contains HM Land Registry data (c) Crown copyright. Open Government Licence v3.0"],

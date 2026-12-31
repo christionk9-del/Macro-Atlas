@@ -172,6 +172,7 @@ export function Info({ palette, onPalette, spin, onSpin, onClose }: { palette: P
         <ul className="space-y-2">
           <li><a className={link} href="https://data.worldbank.org" target="_blank" rel="noreferrer">World Bank</a>: GDP, inflation, population and government debt (CC BY 4.0). Where it has no debt figure, the CIA&rsquo;s is shown.</li>
           <li><a className={link} href="https://github.com/factbook/factbook.json" target="_blank" rel="noreferrer">CIA World Factbook</a>: growth, jobs, trade, budgets, society and history. It closed in February 2026.</li>
+          <li>Central bank rates: each bank&rsquo;s own published data, for the US, the euro area, the UK, Japan, Canada, Australia, Switzerland, Norway, Sweden, Poland, Czechia, Brazil, Israel, South Africa and Hong Kong. Other places show &ldquo;No data&rdquo;.</li>
           <li><a className={link} href="https://www.geonames.org" target="_blank" rel="noreferrer">GeoNames</a>: some city populations (CC BY 4.0).</li>
           <li><a className={link} href="https://www.naturalearthdata.com" target="_blank" rel="noreferrer">Natural Earth</a>: borders, which show who controls an area in practice.</li>
           <li>US states: Bureau of Economic Analysis (GDP), Census Bureau (people, income, work, language) and Bureau of Labor Statistics (unemployment). State histories were written for this app, so check them against the linked articles.</li>

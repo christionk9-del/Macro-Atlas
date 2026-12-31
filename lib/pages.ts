@@ -86,6 +86,7 @@ export const MEANING: Record<string, string> = {
   inflation: "How much consumer prices rose in a year. A negative figure means prices fell.",
   unemployment: "The share of people in the labor force who are looking for work and have none.",
   "trade-balance": "Exports minus imports of goods and services, as a share of GDP. A negative figure means a deficit.",
+  "policy-rate": "The interest rate a central bank sets to steer borrowing costs. Past years show the rate at the end of the year, and the latest shows the rate now. Countries that use the euro share the European Central Bank's rate. Each bank picks its own kind of rate, and the source under each figure says which. For Japan it is the market rate the bank steers, because its data has no figure for its target.",
   "government-debt": "What a government owes, as a share of what the country produces in a year. Where the World Bank has it, the figure covers every level of government at the end of the year. Elsewhere it covers the central government only, or is the CIA's figure. The source under each figure says which. Countries also differ in what they count, so treat small gaps as rough.",
   homicide: "Intentional homicides per 100,000 people in a year.",
   "violent-crime": "Violent crimes reported to police per 100,000 people in a year.",
