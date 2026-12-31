@@ -68,6 +68,7 @@ Run these in order. `build-states` must follow the two before it, and `build-eco
 ## Data notes
 
 - **Countries.** GDP, inflation and population are World Bank figures. Growth, unemployment, trade, budgets and history come from the CIA World Factbook, which is written from a US government point of view and closed in February 2026. With a server running, the World Bank also supplies growth, unemployment and trade balance.
+- **Government debt.** Each country uses one source for its whole line: the World Bank's quarterly public debt figures (all levels of government, year end), or its central government figure, or the CIA's. Entries that can't be right, such as zeros or a fall from 51% to 0.05%, are dropped, never corrected (`lib/debtSums.ts`). `node scripts/build-debt.mjs factbook.json` renews the saved copy.
 - **States.** GDP is from the Bureau of Economic Analysis (1997 to 2025). Population, births and deaths are Census Bureau estimates to July 2026. Income, work, language, race and age are from the 2024 American Community Survey. Median age is calculated from age groups. Unemployment for November 2026 is preliminary. Religion is a 2014 table from Wikipedia. Life expectancy is CDC, 2021.
 - **State histories** were written for this app, not copied from a source. Check them before relying on them.
 - **Cities.** The CIA lists only the biggest urban areas, so shorter lists are filled from GeoNames (CC BY 4.0), which usually counts the city alone.

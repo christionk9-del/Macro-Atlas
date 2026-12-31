@@ -17,7 +17,7 @@ const SUBS = [
   { id: "prices", label: "Prices", metrics: ["inflation"] },
   { id: "labor", label: "Labor", metrics: ["unemployment"] },
   { id: "trade", label: "Trade", metrics: ["trade-balance"] },
-  { id: "government", label: "Government", metrics: [] },
+  { id: "government", label: "Government", metrics: ["government-debt"] },
 ] as const;
 type SubId = (typeof SUBS)[number]["id"];
 const RANGES = [["5Y", 5], ["15Y", 15], ["All", 200]] as const;
@@ -60,7 +60,8 @@ export function EconomicsSection({ place, peers, year }: { place: Country; peers
         : !facts?.[sub].length && <p className="text-[13px] text-mute">No data</p>}
       <div className={main ? "mt-3" : ""}>
         {metrics.filter((m) => m !== main).map((m) => <MetricRow key={m.id} metric={m} place={place} year={year} onPick={() => setPicked(m.id)} />)}
-        {facts?.[sub].map((f) => <FactRow key={f.l} fact={f} />)}
+        {/* The debt chart above holds the CIA's figure where nothing newer exists. */}
+        {facts?.[sub].filter((f) => !f.l.startsWith("Public debt")).map((f) => <FactRow key={f.l} fact={f} />)}
       </div>
     </div>
   );

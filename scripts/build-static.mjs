@@ -68,6 +68,8 @@ for (const [id, series] of Object.entries(JSON.parse(readFileSync("lib/data/seri
   writeFileSync(`dist/data/${id}.json`, JSON.stringify(series));
 }
 
+writeFileSync("dist/data/government-debt.json", JSON.stringify(JSON.parse(readFileSync("lib/data/government-debt.json", "utf8")).series));
+
 writeFileSync("dist/index.html", `<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Macro Atlas</title>

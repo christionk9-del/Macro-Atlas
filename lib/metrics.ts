@@ -29,6 +29,7 @@ export const METRICS: Metric[] = [
   { id: "inflation", label: "Inflation", indicator: "FP.CPI.TOTL.ZG", format: "percent", stops: [2, 3, 5, 8, 15, 30], goodWhen: "low" },
   { id: "unemployment", label: "Unemployment", indicator: "SL.UEM.TOTL.ZS", format: "percent", stops: [3, 4.5, 6, 8, 11, 16], stateStops: [2.6, 3.1, 3.6, 4.1, 4.6, 5.2], goodWhen: "low" },
   { id: "trade-balance", label: "Trade balance, % of GDP", indicator: "NE.RSB.GNFS.ZS", format: "percent", stops: [-20, -10, -3, 3, 8, 15], goodWhen: "high" },
+  { id: "government-debt", label: "Government debt, % of GDP", format: "percent", stops: [20, 35, 50, 65, 80, 110], goodWhen: "neither" },
   { id: "homicide", label: "Homicide rate", format: "rate", stops: [0.7, 1.2, 2, 4, 8, 18], goodWhen: "low" },
   { id: "violent-crime", label: "Violent crime rate", format: "rate", stateStops: [205, 230, 260, 325, 385, 430], goodWhen: "low" },
   { id: "property-crime", label: "Property crime rate", format: "rate", stateStops: [1050, 1250, 1400, 1500, 1650, 1800], goodWhen: "low" },

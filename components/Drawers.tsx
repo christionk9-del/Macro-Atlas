@@ -170,7 +170,7 @@ export function Info({ palette, onPalette, spin, onSpin, onClose }: { palette: P
       <div className="space-y-3 text-[13px] leading-relaxed text-ink/90">
         <p>Every figure shows its source and year. Nothing is estimated here: a gap reads &ldquo;No data&rdquo;.</p>
         <ul className="space-y-2">
-          <li><a className={link} href="https://data.worldbank.org" target="_blank" rel="noreferrer">World Bank</a>: GDP, inflation and population (CC BY 4.0).</li>
+          <li><a className={link} href="https://data.worldbank.org" target="_blank" rel="noreferrer">World Bank</a>: GDP, inflation, population and government debt (CC BY 4.0). Where it has no debt figure, the CIA&rsquo;s is shown.</li>
           <li><a className={link} href="https://github.com/factbook/factbook.json" target="_blank" rel="noreferrer">CIA World Factbook</a>: growth, jobs, trade, budgets, society and history. It closed in February 2026.</li>
           <li><a className={link} href="https://www.geonames.org" target="_blank" rel="noreferrer">GeoNames</a>: some city populations (CC BY 4.0).</li>
           <li><a className={link} href="https://www.naturalearthdata.com" target="_blank" rel="noreferrer">Natural Earth</a>: borders, which show who controls an area in practice.</li>
