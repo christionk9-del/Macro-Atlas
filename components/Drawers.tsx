@@ -13,6 +13,7 @@ import { Chart } from "./Chart";
 import { Flag } from "./CountryPanel";
 import { Eras } from "./Eras";
 import { Icon } from "./icons";
+import { MeasurePicker } from "./MeasurePicker";
 import { PlaceSearch } from "./TopBar";
 
 /** Opens Save and share over a drawer. Set by the globe page. */
@@ -33,17 +34,7 @@ export function Shell({ title, saves = false, wide = false, half = false, onClos
   );
 }
 
-function MetricSelect({ value, onChange, kind }: { value: string; onChange: (id: string) => void; kind: Kind }) {
-  return (
-    <label className="relative block">
-      <span className="sr-only">Measure</span>
-      <select value={value} onChange={(e) => onChange(e.target.value)} className="h-9 w-full appearance-none rounded-lg border border-line bg-card px-3 text-sm font-medium">
-        {metricsFor(kind).map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
-      </select>
-      <Icon name="down" className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-mute" />
-    </label>
-  );
-}
+const select = "h-9 w-full rounded-lg border border-line bg-card px-3 text-sm font-medium";
 
 export function Rankings({ peers, kind, metricId, onMetric, year, palette, selected, onPick, onClose }: {
   peers: Country[]; kind: Kind; metricId: string; onMetric: (id: string) => void; year: number; palette: PaletteName;
@@ -57,7 +48,7 @@ export function Rankings({ peers, kind, metricId, onMetric, year, palette, selec
   const colors = bandColors(metric, palette);
   return (
     <Shell title={kind === "state" ? "US state rankings" : "World rankings"} saves onClose={onClose}>
-      <MetricSelect value={metricId} onChange={onMetric} kind={kind} />
+      <MeasurePicker value={metricId} onChange={onMetric} kind={kind} className={select} />
       <p className="py-2.5 text-xs text-mute">
         {series === undefined ? "Loading" : rows.length ? `${rows.length} places, ${metric.goodWhen === "low" ? "lowest" : "highest"} first, ${year} or the latest year before it` : `No figures for ${year}. Move the timeline to a later year.`}
         {!IS_STATIC && <>{rows.length > 0 && "."} <a href={rankingOf(metricId, kind)} className="text-ink underline decoration-white/40 underline-offset-2">Full page</a></>}
@@ -124,7 +115,7 @@ function SameYears({ places, chosen, onChosen, year, metricId, setMetricId }: { 
       {chosen.length < 4 && <div className="mb-3"><PlaceSearch places={places.filter((p) => !chosen.includes(p))} onPick={(c) => onChosen([...chosen, c])} placeholder={chosen.length ? "Add another place" : "Add a country or US state"} /></div>}
       {chosen.length > 0 && (
         <>
-          <MetricSelect value={id} onChange={setMetricId} kind={kind} />
+          <MeasurePicker value={id} onChange={setMetricId} kind={kind} className={select} />
           <div className="my-4">
             {series && <Chart height={170} format={(v) => formatValue(v, metric.format)}
               lines={chosen.map((c, i) => ({ name: c.name, color: COLORS[i], points: pointsOf(c) }))}
