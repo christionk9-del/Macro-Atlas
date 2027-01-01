@@ -31,5 +31,5 @@ export interface EconomicsAdapter {
 }
 
 /** One line in the Economics drop-down. */
-export interface Fact { l: string; t: string; y: number | null; s: "cia" | "calculated" | "bea" | "census" | "bls" }
+export interface Fact { l: string; t: string; y: number | null; s: "cia" | "calculated" | "bea" | "census" | "bls" | "iso" }
 export type EconomyFacts = Record<"overview" | "prices" | "labor" | "trade" | "government", Fact[]>;

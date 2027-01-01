@@ -12,4 +12,5 @@ In order. Each item gets its own branch and pull request.
 
 Waiting for a decision:
 
+- **Newer figures for the CIA's.** The Factbook closed in February 2026. The World Bank has newer figures for labor force, youth unemployment, exports, imports and current account, and the UN for median age.
 - **Add a measure to a trading chart.** Recommended to skip.

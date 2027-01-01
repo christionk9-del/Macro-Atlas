@@ -36,13 +36,15 @@ const signed = (v: number) => `${v > 0 ? "+" : ""}${formatValue(v, "percent")}`;
 const plain = (v: number) => v.toLocaleString("en-US", { maximumFractionDigits: 1 });
 
 /** Realtor.com's address for a place: its US site by state, or its international site by two-letter code. */
+/** Places with no page of their own there: no country code, or one that opens all of Australia. */
+const NO_REALTOR_PAGE = new Set(["SOL", "CYN", "KAS", "IOA", "ATC"]);
 export function realtorLink(place: Country): string {
   if (place.kind === "state") {
     const slug = place.iso3 === "US-DC" ? "Washington_DC" : place.name.replace(/\s+/g, "-");
     return `https://www.realtor.com/realestateandhomes-search/${slug}`;
   }
   if (place.iso3 === "USA") return "https://www.realtor.com/";
-  return `https://www.realtor.com/international/${place.iso2 ? `${place.iso2.toLowerCase()}/` : ""}`;
+  return `https://www.realtor.com/international/${place.iso2 && !NO_REALTOR_PAGE.has(place.iso3) ? `${place.iso2.toLowerCase()}/` : ""}`;
 }
 
 function HousingSource({ id, note }: { id: keyof typeof HOUSING_SOURCES; note?: string }) {
@@ -100,9 +102,10 @@ export function RealEstateSection({ place }: { place: Country }) {
       <h4 className={head}>Homes for sale</h4>
       <a href={realtorLink(place)} target="_blank" rel="noreferrer" style={{ minHeight: 44, background: "#24406b" }}
         className="flex items-center justify-between gap-3 rounded-lg px-3 py-2.5 font-semibold hover:brightness-125">
-        <span>{place.name}: see homes on Realtor.com</span><span aria-hidden="true">↗</span>
+        <span>{NO_REALTOR_PAGE.has(place.iso3) ? "See homes around the world on Realtor.com" : `${place.name}: see homes on Realtor.com`}</span><span aria-hidden="true">↗</span>
       </a>
-      {!state && place.iso3 !== "USA" && (
+      {NO_REALTOR_PAGE.has(place.iso3) && <p className="mt-2 text-xs text-mute">Realtor.com has no page for {place.name}.</p>}
+      {!state && place.iso3 !== "USA" && !NO_REALTOR_PAGE.has(place.iso3) && (
         <p className="mt-2 text-xs text-mute">
           Realtor.com does not have listings in every country. If the page is empty, try{" "}
           <a href="https://www.realtor.com/international/" target="_blank" rel="noreferrer" className="underline decoration-white/30 underline-offset-2 hover:text-ink">all countries</a>.

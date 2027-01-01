@@ -2,6 +2,7 @@
 // lib/data/economy.json (single facts for the Economics drop-down).
 // Usage: node scripts/build-economy.mjs path/to/factbook.json
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { CURRENCIES } from "./currencies.mjs";
 import { countries, pagesFor, text } from "./factbook.mjs";
 
 const known = new Set(countries.map((c) => c.iso3));
@@ -70,7 +71,8 @@ for (const c of countries) {
   const plain = (sub, l, entry) => { const t = text(entry?.text).replace(/\n/g, " "); add(sub, l, t.replace(/\s*\(\d{4}[^)]*\)\s*$/, ""), yearIn(t)); };
   const last = (sub, l, rows, format) => { const r = rows.at(-1); if (r) add(sub, l, format(r[1]), r[0]); };
   const currency = text(e["Exchange rates"]?.Currency?.text ?? e["Exchange rates"]?.text).match(/^(.*?)\s*\(([A-Z]{3})\)/);
-  if (c.iso3 === "USA") add("overview", "Currency", "US dollar (USD)");
+  if (CURRENCIES[c.iso3]) f.overview.push({ l: "Currency", t: CURRENCIES[c.iso3], y: 2026, s: "iso" });
+  else if (c.iso3 === "USA") add("overview", "Currency", "US dollar (USD)");
   else if (currency && currency[1].length < 50) add("overview", "Currency", `${currency[1][0].toUpperCase()}${currency[1].slice(1)} (${currency[2]})`);
   plain("overview", "Main industries", e.Industries);
   last("prices", "Food, share of household spending", e["Average household expenditures"]?.["on food"] ? [[yearIn(text(e["Average household expenditures"]["on food"].text)), amount(e["Average household expenditures"]["on food"].text)]] : [], (n) => `${n}%`);

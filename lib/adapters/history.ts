@@ -22,7 +22,7 @@ const wikipedia: SummaryAdapter = {
     });
     const res = await fetch(`https://en.wikipedia.org/w/api.php?${query}`, {
       // Wikimedia asks every app to say who it is.
-      headers: { "User-Agent": process.env.APP_USER_AGENT || "MacroAtlas/0.1 (set APP_USER_AGENT to your contact address)" },
+      headers: { "User-Agent": process.env.APP_USER_AGENT || "MacroAtlas/1.0 (https://www.macromaps.tech)" },
       next: { revalidate: WEEK },
       signal: AbortSignal.timeout(10_000),
     });

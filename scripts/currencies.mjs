@@ -1,0 +1,20 @@
+// The Factbook closed with these currency codes out of date. Names and codes from the ISO 4217 list, 2026.
+export const CURRENCIES = {
+  ZWE: "Zimbabwe gold (ZWG)",
+  ZMB: "Zambian kwacha (ZMW)",
+  VEN: "Bolívar (VES)",
+  JEY: "Pound sterling (GBP)",
+  IMN: "Pound sterling (GBP)",
+  TKM: "Turkmenistan manat (TMT)",
+  SLE: "Leone (SLE)",
+  STP: "Dobra (STN)",
+  WSM: "Tala (WST)",
+  CUW: "Caribbean guilder (XCG)",
+  SXM: "Caribbean guilder (XCG)",
+  MOZ: "Mozambique metical (MZN)",
+  MRT: "Ouguiya (MRU)",
+  GHA: "Ghana cedi (GHS)",
+  CHN: "Yuan renminbi (CNY)",
+  BGR: "Euro (EUR)",
+  AFG: "Afghani (AFN)",
+};

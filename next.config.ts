@@ -27,6 +27,8 @@ const config: NextConfig = {
         source: "/:path*",
         headers: [
           { key: "X-Content-Type-Options", value: "nosniff" },
+          // Other sites can't show this one inside a frame, where a hidden button could be clicked.
+          { key: "Content-Security-Policy", value: "frame-ancestors 'self'" },
           // Google checks the referring site before it accepts the Maps key.
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
         ],
