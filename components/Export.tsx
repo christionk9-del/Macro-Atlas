@@ -199,7 +199,7 @@ function Files({ showing, chosen, pro }: { showing: Showing; chosen: Country[]; 
       <label className="mt-3 block text-[13px] text-mute">Currency or market
         <select value={market} disabled={!pro} onChange={(e) => setMarket(e.target.value)} className="mt-1 h-11 w-full rounded-lg border border-line bg-card px-3 text-sm text-ink disabled:opacity-55">
           <optgroup label="For 1 euro, daily">{ECB_CODES.map((c) => <option key={c} value={c}>{names.of(c)} ({c})</option>)}</optgroup>
-          <optgroup label="Oil, gas and bonds">{MARKET_FILES.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}</optgroup>
+          <optgroup label="Bonds">{MARKET_FILES.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}</optgroup>
         </select>
       </label>
       {file("Download this series", `market=${market}`)}

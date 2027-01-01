@@ -13,7 +13,7 @@ import { link, Links, Part, Shell, Source } from "./Shell";
 const FACTS = economy as unknown as Record<string, EconomyFacts>;
 const PEOPLE = people as unknown as DemographicsFile;
 const PAST = past as unknown as Record<string, HistoryRecord>;
-const FACT_SOURCE: Record<Fact["s"], string> = { cia: "CIA World Factbook", calculated: "Calculated from the figures here", bea: "Bureau of Economic Analysis", census: "Census Bureau", bls: "Bureau of Labor Statistics" };
+const FACT_SOURCE: Record<Fact["s"], string> = { cia: "CIA World Factbook", calculated: "Calculated from the figures here", bea: "Bureau of Economic Analysis", census: "Census Bureau", bls: "Bureau of Labor Statistics", iso: "ISO 4217 currency list" };
 const cited = (s: SourceId, y: number | null) => [s === "calculated" ? "Calculated" : SOURCES[s].name, y].filter(Boolean).join(", ");
 
 const nth = (n: number) => `${n}${["th", "st", "nd", "rd"][n % 100 > 10 && n % 100 < 14 ? 0 : n % 10] ?? "th"}`;

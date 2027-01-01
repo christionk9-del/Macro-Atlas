@@ -7,7 +7,7 @@ import type { CesiumNS } from "./loadCesium";
 const SATELLITE = {
   url: "https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/{z}/{y}/{x}.jpg",
   // Only the 2016 layer is CC BY 4.0. Later years do not allow commercial use.
-  credit: '<a href="https://cloudless.eox.at" target="_blank">EOxCloudless</a> by EOX (Contains modified Copernicus Sentinel data 2016), <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank">CC BY 4.0</a>',
+  credit: '<a href="https://cloudless.eox.at" target="_blank">EOxCloudless</a> by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016 &amp; 2017), <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank">CC BY 4.0</a>',
 };
 const US_AERIAL = {
   url: "https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}",

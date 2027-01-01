@@ -58,7 +58,7 @@ async function build(q: URLSearchParams): Promise<{ name: string; rows: Row[] } 
     const file = MARKET_FILES.find((m) => m.id === market);
     if (!file) return null;
     const f = await marketFile(file.id);
-    return { name: file.id, rows: f.rows.map(([day, v]) => [file.id === "brent" ? "World" : "United States", file.id === "brent" ? "" : "USA", file.label, v, file.unit, file.id === "us10y" ? day.slice(0, 7) : day, f.source, f.url, "US government figures", f.fetched, file.id === "us10y" ? "Monthly average" : "Daily spot price"]) };
+    return { name: file.id, rows: f.rows.map(([day, v]) => ["United States", "USA", file.label, v, file.unit, day.slice(0, 7), f.source, f.url, "US government figures", f.fetched, "Monthly average"]) };
   }
   return null;
 }

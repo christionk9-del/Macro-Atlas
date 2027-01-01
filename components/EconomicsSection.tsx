@@ -21,7 +21,7 @@ const SUBS = [
 ] as const;
 type SubId = (typeof SUBS)[number]["id"];
 const RANGES = [["5Y", 5], ["15Y", 15], ["All", 200]] as const;
-const SOURCE = { cia: "CIA", calculated: "Calculated", bea: "BEA", census: "Census Bureau", bls: "BLS" };
+const SOURCE = { cia: "CIA", calculated: "Calculated", bea: "BEA", census: "Census Bureau", bls: "BLS", iso: "ISO 4217" };
 
 const loadFacts = async (id: string) => ((await getJson(paths.economy)) as Record<string, EconomyFacts>)[id] ?? null;
 

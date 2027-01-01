@@ -21,7 +21,9 @@ async function attempt<T>(what: string, job: () => Promise<T>): Promise<T | null
 }
 const AGENT = "economy-globe/1.0";
 async function get(url: string, cache: RequestInit): Promise<Response> {
-  const res = await fetch(url, { ...cache, headers: { "User-Agent": AGENT }, signal: AbortSignal.timeout(12_000) });
+  const ask = () => fetch(url, { ...cache, headers: { "User-Agent": AGENT }, signal: AbortSignal.timeout(12_000) });
+  // One more try when the connection drops. A source that is only slow is not asked again.
+  const res = await ask().catch((err) => { if (err?.name === "TimeoutError") throw new Error(`${new URL(url).host} did not answer in time`); return ask(); });
   if (!res.ok) throw new Error(`${new URL(url).host} answered ${res.status}`);
   return res;
 }

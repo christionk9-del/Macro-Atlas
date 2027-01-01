@@ -20,7 +20,7 @@ Copy `.env.example` to `.env.local`, paste in what you have, then restart `npm r
 | Key | Needed for | How to get it |
 | --- | --- | --- |
 | `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` | Google 3D cities in the 3D and day views | At console.cloud.google.com, create a project, turn on billing, enable **Map Tiles API**, then create an API key under Credentials |
-| `APP_USER_AGENT` | Going live | Wikimedia asks every app to identify itself, for example `MacroAtlas/1.0 (you@example.com)` |
+| `APP_USER_AGENT` | No | Wikimedia asks every app to identify itself. Without it, the site's address is sent. To add a contact, use for example `MacroAtlas/1.0 (you@example.com)` |
 | `PRO_PREVIEW_CODE` | Previewing Pro yourself | Make up any long random text, 16 characters or more |
 | `STATISTA_API_KEY`, `WORLD_POPULATION_REVIEW_API_KEY`, `BRITANNICA_API_KEY` | Not used yet | Paid or licensed access from each company |
 
@@ -31,7 +31,6 @@ Copy `.env.example` to `.env.local`, paste in what you have, then restart `npm r
 Import the repository at vercel.com/new and deploy. Vercel recognizes Next.js, so keep the default build settings. The app works with no keys.
 
 - Add keys under Project Settings, Environment Variables, then redeploy. The Google key is built into the page, so it does nothing until you do.
-- Set `APP_USER_AGENT` before you share the site. It is only sent to Wikipedia by the server.
 - World Bank figures are kept for a day and Wikipedia text for a week. If a source is down, the saved figures are shown and the source is tried again after five minutes.
 - Live Webull prices and headlines work only when the app is opened inside Claude, so a hosted site hides them.
 - To count visits, turn on Analytics in the Vercel project. The code for it is already in `app/layout.tsx`, and it sets no cookies.
@@ -151,7 +150,7 @@ The download button opens Save and share. The rules live on the server or in one
 
 - **Images** (`lib/exportImage.ts`): the globe and each of our own charts, as PNG or SVG. The title, legend, sources, years and map credits are always drawn. Free images carry a small Macro Atlas mark, and Pro can leave it out. The globe in an SVG is a picture inside it; charts are fully vector. Google's 3D cities and TradingView charts can't be saved, because their owners don't allow it.
 - **CSV** (`/api/export`, Pro only): every row has the place, measure, value, unit, observation date, source, link, license and the date we fetched it. Gaps say "No data".
-- **Left out of CSV files** (`lib/exportable.ts`): BIS house prices, NYU Stern price-earnings ratios, UN homicide rates, and Realtor.com listings, because their terms limit paid use or are unclear, and gold and silver, which have no free official source. Images of those maps always keep the Macro Atlas mark. World Bank indicators are included, because each one is published under CC BY 4.0. Check the terms for oil and gas prices before selling them.
+- **Left out of CSV files** (`lib/exportable.ts`): BIS house prices, NYU Stern price-earnings ratios, UN homicide rates, central bank rates, oil and gas prices, and Realtor.com listings, because their terms limit paid use or are unclear, and gold and silver, which have no free official source. Images of those maps always keep the Macro Atlas mark. World Bank indicators are included, because each one is published under CC BY 4.0.
 - **Views** (`lib/view.ts`): the address holds the place, map, year, comparison, colors and look. Shared and saved links also hold the camera. Named views stay in the visitor's browser until there are accounts.
 - **Pro** (`lib/pro.ts`): one check on the server. There is no billing yet, so everyone is on Free. The owner can preview Pro at `/pro-preview` with `PRO_PREVIEW_CODE`.
 

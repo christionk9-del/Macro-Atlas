@@ -11,9 +11,7 @@ export const freeOnly = (metric: string | null | undefined) => !!metric && (NOT_
 /** Currencies the European Central Bank sets a reference rate for, against the euro. */
 export const ECB_CODES = ["AUD", "BRL", "CAD", "CHF", "CNY", "CZK", "DKK", "GBP", "HKD", "HUF", "IDR", "ILS", "INR", "ISK", "JPY", "KRW", "MXN", "MYR", "NOK", "NZD", "PHP", "PLN", "RON", "SEK", "SGD", "THB", "TRY", "USD", "ZAR"];
 export const ECB_NOTICE = "Available free of charge from the European Central Bank. For information only, not for transactions.";
+// Oil and gas are left out: the US energy agency republishes them with permission from Refinitiv.
 export const MARKET_FILES = [
-  { id: "wti", label: "Oil, US (WTI)", unit: "US dollars per barrel" },
-  { id: "brent", label: "Oil, Brent", unit: "US dollars per barrel" },
-  { id: "gas", label: "Natural gas, US (Henry Hub)", unit: "US dollars per million Btu" },
   { id: "us10y", label: "US 10-year Treasury yield", unit: "percent" },
 ] as const;

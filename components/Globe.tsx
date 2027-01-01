@@ -385,7 +385,7 @@ function creditsOf({ C, close, viewer }: Scene, { day, relief }: GlobeProps): st
   const seen = (k: keyof Scene["close"]) => !!close[k]?.show && close[k].alpha > 0;
   return [
     ...(relief ? [] : [`NASA (Earth at ${day ? "day" : "night"})`]),
-    ...(seen("ground") ? ["EOxCloudless by EOX (Contains modified Copernicus Sentinel data 2016), CC BY 4.0"] : []),
+    ...(seen("ground") ? ["EOxCloudless https://cloudless.eox.at by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016 & 2017), CC BY 4.0"] : []),
     ...(seen("aerial") && viewer.camera.positionCartographic.height < 2.5e5 && C.Rectangle.contains(close.aerial!.rectangle, viewer.camera.positionCartographic) ? ["USGS The National Map"] : []),
     ...(seen("lights") ? ["NASA GIBS night lights 2016"] : []),
     ...(relief ? ["Terrain Tiles on AWS"] : []), "Natural Earth (borders)", "drawn with CesiumJS",
