@@ -195,7 +195,7 @@ function Files({ showing, chosen, pro }: { showing: Showing; chosen: Country[]; 
       {place && file(`${place.name}: all indicators`, `places=${place.iso3}`)}
       {chosen.length > 1 && file(`Compared places: ${chosen.map((c) => c.name).join(", ")}`, `places=${chosen.map((c) => c.iso3).join(",")}`)}
       {sold && file(`${metric.label}: every ${kind === "state" ? "state" : "country"}`, `measure=${metric.id}${kind === "state" ? "&area=us" : ""}`)}
-      {metric && !sold && <p className="mt-2 text-[13px] text-mute">{metricById(metric.id)!.label} can&rsquo;t be downloaded, because its source limits paid use.</p>}
+      {metric && !sold && <p className="mt-2 text-[13px] text-mute">{metricById(metric.id)!.label} can&rsquo;t be downloaded, because a source limits paid use.</p>}
       <label className="mt-3 block text-[13px] text-mute">Currency or market
         <select value={market} disabled={!pro} onChange={(e) => setMarket(e.target.value)} className="mt-1 h-11 w-full rounded-lg border border-line bg-card px-3 text-sm text-ink disabled:opacity-55">
           <optgroup label="For 1 euro, daily">{ECB_CODES.map((c) => <option key={c} value={c}>{names.of(c)} ({c})</option>)}</optgroup>

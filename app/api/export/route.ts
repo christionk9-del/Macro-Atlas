@@ -13,13 +13,13 @@ const COLUMNS = ["place", "place_id", "measure", "value", "unit", "observation_d
 type Row = (string | number)[];
 const cell = (v: string | number) => (typeof v === "string" && /[",\r\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : String(v));
 
-const UNITS: Record<Format, string> = { usd: "US dollars", percent: "percent", count: "people", rate: "per 100,000 people", score: "score, 0 to 100" };
+const UNITS: Record<Format, string> = { usd: "US dollars", percent: "percent", count: "people", rate: "per 100,000 people", score: "score, 0 to 100", interest: "percent" };
 const LICENSES: [RegExp, string][] = [
   [/^CIA trade/, "Public domain (CIA) and CC BY 4.0 (World Bank)"], [/World Bank|Eurostat/, "CC BY 4.0"],
   [/Land Registry/, "Contains HM Land Registry data (c) Crown copyright. Open Government Licence v3.0"],
   [/CIA|Economic Analysis|Census|FBI|BEA/, "US government, public domain"],
 ];
-const NOTES: Record<string, string> = { "trade-balance": "Where the source is the CIA and the World Bank, calculated from their figures" };
+const NOTES: Record<string, string> = { "government-debt": "Definitions differ by source: all levels of government, central government only, or the CIA's figure", "trade-balance": "Where the source is the CIA and the World Bank, calculated from their figures" };
 
 function rowsFor(place: { iso3: string; name: string }, metric: Metric, series: Series): Row[] {
   const points = series.values[place.iso3] ?? [];

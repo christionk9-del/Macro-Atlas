@@ -1,9 +1,9 @@
 import { METRICS } from "./metrics";
 
 // What may be sold in a file. The rest stays on the free screen, because its owner limits paid use or
-// has not said: BIS house prices, NYU Stern P/E ratios, UN crime figures, Realtor.com, and gold and
+// has not said: BIS house prices, NYU Stern P/E ratios, UN crime figures, central bank rates (Switzerland's allows non-commercial use only), Realtor.com, and gold and
 // silver, which have no official free source.
-const NOT_FOR_SALE = new Set(["house-prices", "pe", "homicide"]);
+const NOT_FOR_SALE = new Set(["house-prices", "pe", "homicide", "policy-rate"]);
 export const EXPORT_METRICS = METRICS.filter((m) => !NOT_FOR_SALE.has(m.id));
 /** True where an image must always be the free, watermarked one. */
 export const freeOnly = (metric: string | null | undefined) => !!metric && (NOT_FOR_SALE.has(metric) || metric.startsWith("house-"));

@@ -21,7 +21,7 @@ const SPANS = [10, 15, 18, 20, 25, 32, 40];
 const [FIRST, LAST] = [1950, 2025];
 const MEASURES: [string, string][] = [
   ["house-real", "House prices, after inflation"], ["house-nominal", "House prices, before inflation"],
-  ...METRICS.filter((m) => !["house-prices", "home-price", "pe", "rent", "rule-of-law", "corruption", "violent-crime", "property-crime", "gdp-growth", "unemployment", "trade-balance"].includes(m.id)).map((m): [string, string] => [m.id, m.label]),
+  ...METRICS.filter((m) => !["house-prices", "home-price", "pe", "rent", "rule-of-law", "corruption", "violent-crime", "property-crime", "gdp-growth", "unemployment", "trade-balance", "government-debt", "policy-rate"].includes(m.id)).map((m): [string, string] => [m.id, m.label]),
 ];
 
 export function Eras({ places, value, onChange }: { places: Country[]; value: EraState; onChange: (e: EraState) => void }) {
