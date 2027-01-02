@@ -9,9 +9,9 @@ const Out = ({ href, children }: { href: string; children: React.ReactNode }) =>
 
 export default function Page() {
   return (
-    <Shell title="Privacy policy" trail={[["/privacy", "Privacy"]]} lead={<p>Last changed December 30, 2026. You can use Macro Atlas without an account. We show no ads and do not sell your data.</p>}>
+    <Shell title="Privacy policy" trail={[["/privacy", "Privacy"]]} lead={<p>Last changed January 1, 2027. You can use Macro Atlas without an account. We show no ads and do not sell your data.</p>}>
       <Part title="Kept on your device"><Text>
-        <p>Your alerts, saved views and settings are stored in your own browser. So is everything you enter in My portfolio, including files you import: it stays on this device, is never sent to us, and can be deleted there with one button. Clearing this site&rsquo;s data in your browser deletes them.</p>
+        <p>Your alerts, saved views, favorite measures and settings are stored in your own browser. So is everything you enter in My portfolio, including files you import: it stays on this device, is never sent to us, and can be deleted there with one button. Clearing this site&rsquo;s data in your browser deletes them.</p>
       </Text></Part>
       <Part title="Phone alerts"><Text>
         <p>If you turn on phone alerts, our database keeps the alerts you set, the notification address and keys your browser gave us, and when your device last checked in. It holds no name, email or phone number.</p>

@@ -2,10 +2,11 @@
 
 import type { Series } from "@/lib/adapters/types";
 import type { Kind } from "@/lib/countries";
-import { bandColors, formatStop, FIRST_YEAR, LAST_YEAR, metricsFor, NO_DATA, pointAt, PRICES, stopsFor, type Metric, type PaletteName, type Price } from "@/lib/metrics";
+import { bandColors, formatStop, FIRST_YEAR, LAST_YEAR, NO_DATA, pointAt, PRICES, stopsFor, type Metric, type PaletteName, type Price } from "@/lib/metrics";
 import { IS_STATIC } from "@/lib/paths";
-import { BANDS, LIMITS, TREND_LAYERS, TREND_SOURCE, trendColors, trendLayer, trendMonth, type TrendFile } from "@/lib/trend";
+import { BANDS, LIMITS, TREND_SOURCE, trendColors, trendLayer, trendMonth, type TrendFile } from "@/lib/trend";
 import { Icon } from "./icons";
+import { MeasurePicker } from "./MeasurePicker";
 import type { Drawer } from "./TopBar";
 
 
@@ -48,17 +49,9 @@ export function BottomBar({ layer, onLayer, kind, onKind, metric, series, palett
       </div>
       <div className="@container w-full max-w-150">
       <div className="glass pointer-events-auto flex w-full items-center gap-3 rounded-xl px-3 py-2 @max-md:flex-wrap md:px-4">
-        <label className="relative flex min-w-0 items-center gap-2.5 text-sm font-medium @max-md:flex-1">
-          <Icon name="layers" className="size-5 text-gold" />
-          <span className="sr-only">Map</span>
-          <select value={layer} onChange={(e) => onLayer(e.target.value)} className="h-9 w-40 appearance-none truncate bg-transparent pr-6 @max-md:w-full">
-            <option value="earth">Earth view</option>
-            <option value="political">Political</option>
-            {kind === "country" && TREND_LAYERS.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
-            {metricsFor(kind).map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
-          </select>
-          <Icon name="down" className="pointer-events-none absolute right-0 size-4 text-mute" />
-        </label>
+        <MeasurePicker value={layer} onChange={onLayer} kind={kind} maps onOther={(id, k) => { onKind(k); onLayer(id); }} className="h-9 w-48 min-w-0 rounded-lg text-sm font-medium @max-md:flex-1">
+          <Icon name="layers" className="mr-2.5 size-5 text-gold" />
+        </MeasurePicker>
         <span className="h-8 w-px bg-line @max-md:hidden" />
         {bulls ? <p className="min-w-0 flex-1 text-[13px] text-mute @max-md:order-last @max-md:basis-full">The latest prices. This map has no past years.</p> : <>
         <button type="button" onClick={onPlay} aria-label={playing ? "Pause" : "Play through the years"} className="grid size-9 shrink-0 place-items-center rounded-full border border-line bg-white/5 hover:bg-white/12">

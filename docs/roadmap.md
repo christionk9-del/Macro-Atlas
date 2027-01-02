@@ -2,9 +2,9 @@
 
 In order. Each item gets its own branch and pull request.
 
-1. **Government debt map.** Built on this branch.
-2. **Central bank rates map.** Built on this branch, for 35 countries. More can be added where a bank publishes its rate openly. Reuse terms must be confirmed for each bank before rates go in a paid file.
-3. **Find and star measures.** Search the full list, and keep favorites at the top.
+1. **Government debt map.** Live.
+2. **Central bank rates map.** Live, for 35 countries. More can be added where a bank publishes its rate openly. Reuse terms must be confirmed for each bank before rates go in a paid file.
+3. **Find and star measures.** Built: search by name or related words, and stars kept in the browser.
 4. **Monthly history.** Only where an official source publishes monthly figures.
 5. **Exposure view in My portfolio.** By country, currency, commodity and kind. All sums stay in the browser.
 6. **Open in your broker.** A button that takes people to their own broker to place a trade themselves. No account access and no trade ideas.
